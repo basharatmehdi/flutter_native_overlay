@@ -50,12 +50,16 @@ class NativeOverlayStyle {
   /// Avatar/Leading image styling.
   final NativeAvatarStyle avatar;
 
+  /// Progress bar styling for auto-dismiss overlays.
+  final NativeProgressStyle progress;
+
   /// Creates a [NativeOverlayStyle] instance.
   const NativeOverlayStyle({
     this.container = const NativeContainerStyle(),
     this.content = const NativeContentStyle(),
     this.button = const NativeButtonStyle(),
     this.avatar = const NativeAvatarStyle(),
+    this.progress = const NativeProgressStyle(),
   });
 
   /// Creates a copy of this style with the given fields replaced.
@@ -64,12 +68,14 @@ class NativeOverlayStyle {
     NativeContentStyle? content,
     NativeButtonStyle? button,
     NativeAvatarStyle? avatar,
+    NativeProgressStyle? progress,
   }) {
     return NativeOverlayStyle(
       container: container ?? this.container,
       content: content ?? this.content,
       button: button ?? this.button,
       avatar: avatar ?? this.avatar,
+      progress: progress ?? this.progress,
     );
   }
 
@@ -80,6 +86,7 @@ class NativeOverlayStyle {
       ...content.toMap(),
       ...button.toMap(),
       ...avatar.toMap(),
+      ...progress.toMap(),
     };
   }
 }
@@ -342,6 +349,47 @@ class NativeAvatarStyle {
     return {
       'avatarSize': size,
       'avatarBorderRadius': borderRadius,
+    };
+  }
+}
+
+/// Styling for the auto-dismiss progress bar.
+class NativeProgressStyle {
+  /// Whether to show the progress bar. Only works if a duration is provided.
+  final bool showProgressBar;
+
+  /// The color of the progress bar.
+  final Color color;
+
+  /// The height of the progress bar. Defaults to 4.0.
+  final double height;
+
+  /// Creates a [NativeProgressStyle] instance.
+  const NativeProgressStyle({
+    this.showProgressBar = true,
+    this.color = const Color(0xFF4CAF50), // Green 500
+    this.height = 4.0,
+  });
+
+  /// Creates a copy of this progress style with the given fields replaced.
+  NativeProgressStyle copyWith({
+    bool? showProgressBar,
+    Color? color,
+    double? height,
+  }) {
+    return NativeProgressStyle(
+      showProgressBar: showProgressBar ?? this.showProgressBar,
+      color: color ?? this.color,
+      height: height ?? this.height,
+    );
+  }
+
+  /// Converts the progress style to a map for the MethodChannel.
+  Map<String, dynamic> toMap() {
+    return {
+      'showProgressBar': showProgressBar,
+      'progressBarColor': color.toARGB32(),
+      'progressBarHeight': height,
     };
   }
 }

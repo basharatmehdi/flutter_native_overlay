@@ -17,9 +17,11 @@ class MockFlutterNativeOverlayPlatform
   Future<bool> showOverlay({
     String? title,
     String? content,
+    String? buttonText,
     NativeOverlayStyle? style,
     dynamic customImageBytes,
     dynamic avatarBytes,
+    Duration? duration,
     bool isDraggable = true,
   }) => Future.value(true);
 

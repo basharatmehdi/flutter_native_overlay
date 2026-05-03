@@ -132,7 +132,6 @@ class _MyAppState extends State<MyApp> {
                           onPressed: () {
                             _flutterNativeOverlayPlugin.showText(
                               title: 'Phone',
-                              content: 'Some random text to test',
                               isDraggable: true,
                               style: const NativeOverlayStyle(
                                 container: NativeContainerStyle(
@@ -165,7 +164,81 @@ class _MyAppState extends State<MyApp> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            _flutterNativeOverlayPlugin.showText(
+                              title: 'Auto Dismissing',
+                              content: 'This will disappear in 3 seconds',
+                              duration: const Duration(seconds: 3),
+                              style: NativeOverlayStyle(
+                                container: const NativeContainerStyle(
+                                  backgroundColor: Colors.blueGrey,
+                                  borderRadius: 12,
+                                ),
+                                progress: NativeProgressStyle(
+                                  color: Colors.orangeAccent.withValues(
+                                    alpha: 0.8,
+                                  ),
+                                  height: 4,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.timer),
+                          label: const Text('Auto Dismiss'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor: Colors.blueGrey[800],
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            _flutterNativeOverlayPlugin.showText(
+                              title: '99+',
+                              isDraggable: true,
+                              duration: const Duration(seconds: 5),
+                              style: NativeOverlayStyle(
+                                container: const NativeContainerStyle(
+                                  backgroundColor: Colors.redAccent,
+                                  shape: OverlayShape.circle,
+                                  width: 70,
+                                  height: 70,
+                                ),
+                                content: const NativeContentStyle(
+                                  titleColor: Colors.white,
+                                  titleFontSize: 20,
+                                ),
+                                progress: const NativeProgressStyle(
+                                  color: Colors.white,
+                                  height: 6,
+                                ),
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.radio_button_checked),
+                          label: const Text('Circular Timer'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor: Colors.red[900],
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () async {

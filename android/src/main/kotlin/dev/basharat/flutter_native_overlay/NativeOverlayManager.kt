@@ -18,6 +18,10 @@ class NativeOverlayManager(private val context: Context) {
     var eventSink: EventChannel.EventSink? = null
     
     private var currentPosition: String = "top"
+    
+    // Timer management
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var currentDismissRunnable: Runnable? = null
 
     fun showOverlay(
         title: String?,
@@ -47,38 +51,59 @@ class NativeOverlayManager(private val context: Context) {
         paddingTop: Float = 16f,
         paddingRight: Float = 16f,
         paddingBottom: Float = 16f,
-        isDraggable: Boolean = true
+        isDraggable: Boolean = true,
+        durationMs: Long? = null,
+        showProgressBar: Boolean = true,
+        progressBarColor: Int = android.graphics.Color.GREEN,
+        progressBarHeight: Float = 4f
     ) {
+        // Hide existing overlay instantly to avoid overlap flicker
         hideOverlay(instant = true)
         this.currentPosition = position
         
         val density = context.resources.displayMetrics.density
         
-        val view = if (customImageBytes != null) {
+        // Create the card container (Vertical)
+        val cardContainer = android.widget.LinearLayout(context).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            
+            // Determine the effective corner radius based on shape
+            val effectiveRadius = when (shape) {
+                "circle" -> {
+                    if (width != null && height != null) {
+                        (Math.min(width, height) / 2f) * density
+                    } else {
+                        9999f * density
+                    }
+                }
+                "square" -> 0f
+                else -> borderRadius * density
+            }
+            
+            background = android.graphics.drawable.GradientDrawable().apply {
+                this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = effectiveRadius
+                setColor(backgroundColor)
+                setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
+            }
+            
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                clipToOutline = true
+                elevation = 8f * density
+            }
+        }
+
+        val contentLayout = if (customImageBytes != null) {
             val bitmap = android.graphics.BitmapFactory.decodeByteArray(customImageBytes, 0, customImageBytes.size)
             android.widget.ImageView(context).apply {
                 setImageBitmap(bitmap)
                 adjustViewBounds = true
                 scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
-                    clipToOutline = true
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        when (shape) {
-                            "circle" -> this.shape = android.graphics.drawable.GradientDrawable.OVAL
-                            "square" -> {
-                                this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                                cornerRadius = 0f
-                            }
-                            else -> {
-                                this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                                cornerRadius = borderRadius * density
-                            }
-                        }
-                        setColor(android.graphics.Color.TRANSPARENT)
-                    }
-                }
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                 
                 setOnClickListener { 
                     eventSink?.success(mapOf("event" to "overlay_clicked"))
@@ -88,30 +113,10 @@ class NativeOverlayManager(private val context: Context) {
             android.widget.LinearLayout(context).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                
-                val effectiveRadius = when (shape) {
-                    "circle" -> {
-                        if (width != null && height != null) {
-                            (Math.min(width, height) / 2f) * density
-                        } else {
-                            9999f * density
-                        }
-                    }
-                    "square" -> 0f
-                    else -> borderRadius * density
-                }
-                
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = effectiveRadius
-                    setColor(backgroundColor)
-                    setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
-                }
-                
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
-                    clipToOutline = true
-                }
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                )
                 
                 setPadding(
                     (paddingLeft * density).toInt(),
@@ -209,7 +214,70 @@ class NativeOverlayManager(private val context: Context) {
             }
         }
         
-        overlayView = view
+        cardContainer.addView(contentLayout)
+        
+        if (durationMs != null && showProgressBar) {
+            if (shape == "circle") {
+                val progressView = CircularProgressView(
+                    context, 
+                    progressBarColor, 
+                    progressBarHeight * density
+                ).apply {
+                    layoutParams = android.widget.FrameLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                    )
+                }
+                
+                val frameLayout = android.widget.FrameLayout(context).apply {
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                        android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
+                }
+                
+                cardContainer.parent?.let { (it as android.view.ViewGroup).removeView(cardContainer) }
+                frameLayout.addView(cardContainer)
+                frameLayout.addView(progressView)
+                
+                val anim = android.animation.ValueAnimator.ofFloat(1f, 0f)
+                anim.duration = durationMs
+                anim.interpolator = android.view.animation.LinearInterpolator()
+                anim.addUpdateListener {
+                    progressView.setProgress(it.animatedValue as Float)
+                }
+                anim.start()
+                
+                overlayView = frameLayout
+            } else {
+                // Linear Progress
+                val progressBar = android.view.View(context).apply {
+                    setBackgroundColor(progressBarColor)
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        (progressBarHeight * density).toInt()
+                    )
+                    pivotX = 0f
+                }
+                cardContainer.addView(progressBar)
+                
+                val anim = android.animation.ObjectAnimator.ofFloat(progressBar, "scaleX", 1f, 0f)
+                anim.duration = durationMs
+                anim.interpolator = android.view.animation.LinearInterpolator()
+                anim.start()
+                
+                overlayView = cardContainer
+            }
+            
+            currentDismissRunnable = Runnable { hideOverlay() }
+            handler.postDelayed(currentDismissRunnable!!, durationMs)
+        } else if (durationMs != null) {
+            currentDismissRunnable = Runnable { hideOverlay() }
+            handler.postDelayed(currentDismissRunnable!!, durationMs)
+            overlayView = cardContainer
+        } else {
+            overlayView = cardContainer
+        }
         
         val resolvedWidth = if (width != null) (width * density).toInt() else WindowManager.LayoutParams.WRAP_CONTENT
         val resolvedHeight = if (height != null) (height * density).toInt() else WindowManager.LayoutParams.WRAP_CONTENT
@@ -235,6 +303,8 @@ class NativeOverlayManager(private val context: Context) {
             y = (yOffset * density).toInt()
         }
         
+        val viewToListen = overlayView ?: cardContainer
+        
         if (isDraggable) {
             var initialX = 0
             var initialY = 0
@@ -242,9 +312,9 @@ class NativeOverlayManager(private val context: Context) {
             var initialTouchY = 0f
             var isMoving = false
             
-            view.setOnTouchListener { v, event ->
+            viewToListen.setOnTouchListener { v, event ->
                 when (event.action) {
-                    MotionEvent.ACTION_DOWN -> {
+                    android.view.MotionEvent.ACTION_DOWN -> {
                         initialX = layoutParams.x
                         initialY = layoutParams.y
                         initialTouchX = event.rawX
@@ -253,16 +323,16 @@ class NativeOverlayManager(private val context: Context) {
                         showDismissView()
                         true
                     }
-                    MotionEvent.ACTION_MOVE -> {
+                    android.view.MotionEvent.ACTION_MOVE -> {
                         val deltaX = event.rawX - initialTouchX
                         val deltaY = event.rawY - initialTouchY
-                        if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
+                        if (Math.abs(deltaX) > 10f || Math.abs(deltaY) > 10f) {
                             isMoving = true
                         }
                         layoutParams.x = initialX + deltaX.toInt()
                         layoutParams.y = initialY + deltaY.toInt()
                         try {
-                            windowManager?.updateViewLayout(overlayView, layoutParams)
+                            windowManager?.updateViewLayout(viewToListen, layoutParams)
                         } catch (e: Exception) {
                             e.printStackTrace()
                         }
@@ -271,7 +341,7 @@ class NativeOverlayManager(private val context: Context) {
                         updateDismissView(isHovering)
                         true
                     }
-                    MotionEvent.ACTION_UP -> {
+                    android.view.MotionEvent.ACTION_UP -> {
                         val screenHeight = context.resources.displayMetrics.heightPixels
                         val isHovering = event.rawY > screenHeight - (150 * density)
                         hideDismissView()
@@ -288,22 +358,23 @@ class NativeOverlayManager(private val context: Context) {
                 }
             }
         } else {
-            view.setOnClickListener {
+            viewToListen.setOnClickListener {
                 eventSink?.success(mapOf("event" to "overlay_clicked"))
             }
         }
         
-        view.alpha = 0f
-        val animOffset = 40f * density
-        view.translationY = when {
-            position.contains("top") -> -animOffset
-            position.contains("bottom") -> animOffset
-            else -> 0f
-        }
-        
         try {
-            windowManager?.addView(view, layoutParams)
-            view.animate()
+            val viewToDisplay = overlayView ?: cardContainer
+            windowManager?.addView(viewToDisplay, layoutParams)
+            viewToDisplay.alpha = 0f
+            val animOffset = 40f * density
+            viewToDisplay.translationY = when {
+                position.contains("top") -> -animOffset
+                position.contains("bottom") -> animOffset
+                else -> 0f
+            }
+            
+            viewToDisplay.animate()
                 .alpha(1f)
                 .translationY(0f)
                 .setDuration(400)
@@ -315,6 +386,9 @@ class NativeOverlayManager(private val context: Context) {
     }
     
     fun hideOverlay(instant: Boolean = false) {
+        currentDismissRunnable?.let { handler.removeCallbacks(it) }
+        currentDismissRunnable = null
+        
         val view = overlayView ?: return
         overlayView = null
         
@@ -433,6 +507,36 @@ class NativeOverlayManager(private val context: Context) {
                 setColor(android.graphics.Color.parseColor("#99000000")) // Translucent dark
             }
             view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150).start()
+        }
+    }
+    
+    private inner class CircularProgressView(
+        context: Context,
+        private val color: Int,
+        private val strokeWidth: Float
+    ) : android.view.View(context) {
+        private val paint = android.graphics.Paint().apply {
+            this.color = this@CircularProgressView.color
+            this.strokeWidth = this@CircularProgressView.strokeWidth
+            this.style = android.graphics.Paint.Style.STROKE
+            this.isAntiAlias = true
+            this.strokeCap = android.graphics.Paint.Cap.ROUND
+        }
+        
+        private val rectF = android.graphics.RectF()
+        private var progress = 1f
+
+        fun setProgress(value: Float) {
+            progress = value
+            invalidate()
+        }
+
+        override fun onDraw(canvas: android.graphics.Canvas) {
+            super.onDraw(canvas)
+            val padding = strokeWidth / 2f
+            rectF.set(padding, padding, this.width.toFloat() - padding, this.height.toFloat() - padding)
+            // Start from top (-90 degrees)
+            canvas.drawArc(rectF, -90f, 360f * progress, false, paint)
         }
     }
 }

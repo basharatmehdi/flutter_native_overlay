@@ -28,29 +28,36 @@ class FlutterNativeOverlay {
   Future<bool> showText({
     required String title,
     String? content,
+    String buttonText = 'Close',
     Uint8List? avatarBytes,
     NativeOverlayStyle style = const NativeOverlayStyle(),
     bool isDraggable = true,
+    Duration? duration,
   }) {
     return showOverlay(
       title: title,
       content: content,
-      style: style,
+      buttonText: buttonText,
       avatarBytes: avatarBytes,
+      style: style,
       isDraggable: isDraggable,
+      duration: duration,
     );
   }
 
-  /// Show a custom Flutter widget as a native overlay.
+  /// Displays a custom Flutter widget as a native overlay.
   ///
-  /// The [widget] is rendered off-screen using [captureWidget] and then
-  /// displayed as a high-fidelity image on the native side.
+  /// The [widget] is captured as a high-quality image and displayed natively.
+  ///
+  /// [pixelRatio] controls the quality of the captured image. Defaults to 3.0.
+  /// [duration] if provided, the overlay will automatically dismiss after this time.
   Future<bool> showCustom({
     required BuildContext context,
     required Widget widget,
     NativeOverlayStyle style = const NativeOverlayStyle(),
     bool isDraggable = true,
     double pixelRatio = 3.0,
+    Duration? duration,
   }) async {
     final bytes = await captureWidget(context, widget, pixelRatio: pixelRatio);
     if (bytes == null) return false;
@@ -59,27 +66,31 @@ class FlutterNativeOverlay {
       customImageBytes: bytes,
       style: style,
       isDraggable: isDraggable,
+      duration: duration,
     );
   }
 
-  /// Low-level method to show a system overlay (Android only).
-  ///
-  /// Prefer using [showText] or [showCustom] for a cleaner API.
+  /// Low-level method to display a native overlay.
+  /// Use [showText] or [showCustom] for a better developer experience.
   Future<bool> showOverlay({
     String? title,
     String? content,
-    NativeOverlayStyle? style,
+    String? buttonText,
     Uint8List? customImageBytes,
     Uint8List? avatarBytes,
+    NativeOverlayStyle? style,
     bool isDraggable = true,
+    Duration? duration,
   }) {
     return FlutterNativeOverlayPlatform.instance.showOverlay(
       title: title,
       content: content,
-      style: style,
+      buttonText: buttonText,
       customImageBytes: customImageBytes,
       avatarBytes: avatarBytes,
+      style: style,
       isDraggable: isDraggable,
+      duration: duration,
     );
   }
 

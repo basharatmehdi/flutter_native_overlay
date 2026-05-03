@@ -83,8 +83,8 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val buttonTextColor = call.argument<Number>("buttonTextColor")?.toInt() ?: android.graphics.Color.WHITE
                 val borderRadius = call.argument<Double>("borderRadius")?.toFloat() ?: 16f
                 val position = call.argument<String>("position") ?: "top"
-                val xOffset = call.argument<Int>("xOffset") ?: 0
-                val yOffset = call.argument<Int>("yOffset") ?: 100
+                val xOffset = call.argument<Number>("xOffset")?.toInt() ?: 0
+                val yOffset = call.argument<Number>("yOffset")?.toInt() ?: 100
                 val showButton = call.argument<Boolean>("showButton") ?: false
                 val shape = call.argument<String>("shape") ?: "rounded"
                 val width = call.argument<Double>("width")?.toFloat()
@@ -98,39 +98,48 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val paddingLeft = call.argument<Double>("paddingLeft")?.toFloat() ?: 16f
                 val paddingTop = call.argument<Double>("paddingTop")?.toFloat() ?: 16f
                 val paddingRight = call.argument<Double>("paddingRight")?.toFloat() ?: 16f
-                val paddingBottom = call.argument<Double>("paddingBottom")?.toFloat() ?: 16f
-                val isDraggable = call.argument<Boolean>("isDraggable") ?: true
-                
-                overlayManager?.showOverlay(
-                    title, 
-                    content, 
-                    buttonText, 
-                    customImageBytes,
-                    backgroundColor, 
-                    titleColor, 
-                    textColor, 
-                    buttonBackgroundColor, 
-                    buttonTextColor, 
-                    borderRadius, 
-                    position, 
-                    xOffset, 
-                    yOffset,
-                    showButton,
-                    shape,
-                    width,
-                    height,
-                    titleFontSize,
-                    contentFontSize,
-                    buttonFontSize,
-                    avatarBytes,
-                    avatarSize,
-                    avatarBorderRadius,
-                    paddingLeft,
-                    paddingTop,
-                    paddingRight,
-                    paddingBottom,
-                    isDraggable
-                )
+                 val paddingBottom = call.argument<Double>("paddingBottom")?.toFloat() ?: 16f
+                 val isDraggable = call.argument<Boolean>("isDraggable") ?: true
+                 
+                 val durationMs = call.argument<Number>("durationMs")?.toLong()
+                 val showProgressBar = call.argument<Boolean>("showProgressBar") ?: true
+                 val progressBarColor = call.argument<Number>("progressBarColor")?.toInt() ?: android.graphics.Color.GREEN
+                 val progressBarHeight = call.argument<Double>("progressBarHeight")?.toFloat() ?: 4f
+                 
+                 overlayManager?.showOverlay(
+                     title, 
+                     content, 
+                     buttonText, 
+                     customImageBytes,
+                     backgroundColor, 
+                     titleColor, 
+                     textColor, 
+                     buttonBackgroundColor, 
+                     buttonTextColor, 
+                     borderRadius, 
+                     position, 
+                     xOffset, 
+                     yOffset,
+                     showButton,
+                     shape,
+                     width,
+                     height,
+                     titleFontSize,
+                     contentFontSize,
+                     buttonFontSize,
+                     avatarBytes,
+                     avatarSize,
+                     avatarBorderRadius,
+                     paddingLeft,
+                     paddingTop,
+                     paddingRight,
+                     paddingBottom,
+                     isDraggable,
+                     durationMs,
+                     showProgressBar,
+                     progressBarColor,
+                     progressBarHeight
+                 )
                 result.success(true)
             }
             "hideOverlay" -> {
