@@ -33,6 +33,9 @@ class NativeOverlayManager(private val context: Context) {
         xOffset: Int,
         yOffset: Int,
         showButton: Boolean = false,
+        shape: String = "rounded",
+        width: Float? = null,
+        height: Float? = null,
         isDraggable: Boolean = true
     ) {
         hideOverlay()
@@ -44,6 +47,15 @@ class NativeOverlayManager(private val context: Context) {
             android.widget.ImageView(context).apply {
                 setImageBitmap(bitmap)
                 adjustViewBounds = true
+                scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                if (shape == "circle" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                    clipToOutline = true
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        this.shape = android.graphics.drawable.GradientDrawable.OVAL
+                        setColor(android.graphics.Color.TRANSPARENT)
+                    }
+                }
                 setOnClickListener {
                     eventSink?.success(mapOf("event" to "overlay_clicked"))
                 }
@@ -52,11 +64,24 @@ class NativeOverlayManager(private val context: Context) {
             android.widget.LinearLayout(context).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
                 
+                // Determine the effective corner radius based on shape
+                val effectiveRadius = when (shape) {
+                    "circle" -> 9999f * density  // large enough to always be circular
+                    "square" -> 0f
+                    else -> borderRadius * density  // "rounded"
+                }
+                
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = borderRadius * density
+                    this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = effectiveRadius
                     setColor(backgroundColor)
                     setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
+                }
+                
+                // Clip to shape for hardware-accelerated circle rendering
+                if (shape == "circle" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+                    clipToOutline = true
                 }
                 
                 val padding = (16 * density).toInt()
@@ -87,7 +112,7 @@ class NativeOverlayManager(private val context: Context) {
                         isAllCaps = false
                         
                         background = android.graphics.drawable.GradientDrawable().apply {
-                            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                            this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                             cornerRadius = (borderRadius / 2) * density
                             setColor(buttonBgColor)
                         }
@@ -104,9 +129,12 @@ class NativeOverlayManager(private val context: Context) {
         
         overlayView = view
         
+        val resolvedWidth = if (width != null) (width * density).toInt() else WindowManager.LayoutParams.WRAP_CONTENT
+        val resolvedHeight = if (height != null) (height * density).toInt() else WindowManager.LayoutParams.WRAP_CONTENT
+        
         val layoutParams = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
+            resolvedWidth,
+            resolvedHeight,
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT

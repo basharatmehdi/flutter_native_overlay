@@ -1,4 +1,10 @@
+import 'dart:async';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+
 import 'flutter_native_overlay_platform_interface.dart';
 import 'native_overlay_style.dart';
 
@@ -16,17 +22,20 @@ class FlutterNativeOverlay {
   }
 
   /// Show a true system overlay (Android only).
-  /// You can either provide a text layout using [title], [content], and [style],
-  /// or completely override the UI by providing [customImageBytes] (e.g. from an icon or RepaintBoundary).
+  ///
+  /// You can either:
+  /// - Provide [title] + [content] for a standard text card layout.
+  /// - Provide [customImageBytes] (PNG bytes) to render any Flutter widget —
+  ///   capture it first using a [RepaintBoundary] with a [GlobalKey].
   Future<bool> showOverlay({
-    String? title, 
+    String? title,
     String? content,
     NativeOverlayStyle? style,
     Uint8List? customImageBytes,
     bool isDraggable = true,
   }) {
     return FlutterNativeOverlayPlatform.instance.showOverlay(
-      title: title, 
+      title: title,
       content: content,
       style: style,
       customImageBytes: customImageBytes,
@@ -34,7 +43,7 @@ class FlutterNativeOverlay {
     );
   }
 
-  /// Listen to events from the native overlay (e.g., button clicks)
+  /// Listen to events from the native overlay (e.g., button clicks, drag dismiss)
   Stream<Map<String, dynamic>> get overlayEvents {
     return FlutterNativeOverlayPlatform.instance.overlayEvents;
   }
@@ -45,13 +54,21 @@ class FlutterNativeOverlay {
   }
 
   /// Start a Live Activity (iOS only)
-  Future<bool> startLiveActivity({required String title, required String content}) {
-    return FlutterNativeOverlayPlatform.instance.startLiveActivity(title: title, content: content);
+  Future<bool> startLiveActivity({
+    required String title,
+    required String content,
+  }) {
+    return FlutterNativeOverlayPlatform.instance.startLiveActivity(
+      title: title,
+      content: content,
+    );
   }
 
   /// Update the active Live Activity (iOS only)
   Future<bool> updateLiveActivity({required String content}) {
-    return FlutterNativeOverlayPlatform.instance.updateLiveActivity(content: content);
+    return FlutterNativeOverlayPlatform.instance.updateLiveActivity(
+      content: content,
+    );
   }
 
   /// End the active Live Activity (iOS only)
@@ -62,5 +79,64 @@ class FlutterNativeOverlay {
   /// Get precise native edge-to-edge padding (Insets)
   Future<Map<String, double>> getNativePadding() {
     return FlutterNativeOverlayPlatform.instance.getNativePadding();
+  }
+
+  /// Renders any Flutter [widget] off-screen and returns its PNG bytes.
+  ///
+  /// Requires a [BuildContext] that has an [Overlay] ancestor (e.g., inside a
+  /// [MaterialApp] or [Navigator]).
+  /// The widget is rendered invisibly using an [OverlayEntry].
+  Future<Uint8List?> captureWidget(
+    BuildContext context,
+    Widget widget, {
+    double pixelRatio = 3.0,
+  }) async {
+    final GlobalKey repaintKey = GlobalKey();
+    final Completer<Uint8List?> completer = Completer<Uint8List?>();
+
+    final OverlayState? overlayState = Overlay.maybeOf(context);
+    if (overlayState == null) {
+      throw Exception(
+        'No Overlay found in context. Make sure you pass a context '
+        'that is a descendant of MaterialApp or Navigator.',
+      );
+    }
+
+    late OverlayEntry entry;
+    entry = OverlayEntry(
+      builder: (context) => Positioned(
+        left: -9999,
+        top: -9999,
+        child: RepaintBoundary(
+          key: repaintKey,
+          child: Material(color: const Color(0x00000000), child: widget),
+        ),
+      ),
+    );
+
+    overlayState.insert(entry);
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      try {
+        final boundary =
+            repaintKey.currentContext?.findRenderObject()
+                as RenderRepaintBoundary?;
+        if (boundary != null) {
+          final ui.Image image = await boundary.toImage(pixelRatio: pixelRatio);
+          final ByteData? byteData = await image.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          completer.complete(byteData?.buffer.asUint8List());
+        } else {
+          completer.complete(null);
+        }
+      } catch (e) {
+        completer.completeError(e);
+      } finally {
+        entry.remove();
+      }
+    });
+
+    return completer.future;
   }
 }

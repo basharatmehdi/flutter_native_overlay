@@ -11,6 +11,17 @@ enum OverlayPosition {
   bottomRight,
 }
 
+/// The shape of the overlay container.
+///
+/// - [rounded]: Uses [NativeOverlayStyle.borderRadius] for corner rounding (default).
+/// - [square]: Forces sharp corners (borderRadius = 0).
+/// - [circle]: Clips the overlay into a perfect circle.
+enum OverlayShape {
+  rounded,
+  square,
+  circle,
+}
+
 /// Defines the visual styling for the native overlay.
 class NativeOverlayStyle {
   /// The background color of the overlay card.
@@ -29,6 +40,7 @@ class NativeOverlayStyle {
   final Color buttonTextColor;
 
   /// The corner radius of the overlay card and button.
+  /// Only used when [shape] is [OverlayShape.rounded].
   final double borderRadius;
 
   /// The text to display on the action button.
@@ -46,6 +58,18 @@ class NativeOverlayStyle {
   /// The vertical offset from the defined position.
   final int yOffset;
 
+  /// The shape of the overlay container.
+  /// Defaults to [OverlayShape.rounded].
+  final OverlayShape shape;
+
+  /// Optional fixed width of the overlay in logical pixels.
+  /// If null, the overlay sizes itself to its content (WRAP_CONTENT).
+  final double? width;
+
+  /// Optional fixed height of the overlay in logical pixels.
+  /// If null, the overlay sizes itself to its content (WRAP_CONTENT).
+  final double? height;
+
   const NativeOverlayStyle({
     this.backgroundColor = const Color(0xFF121212),
     this.titleColor = const Color(0xFFFFFFFF),
@@ -58,6 +82,9 @@ class NativeOverlayStyle {
     this.position = OverlayPosition.top,
     this.xOffset = 0,
     this.yOffset = 100,
+    this.shape = OverlayShape.rounded,
+    this.width,
+    this.height,
   });
 
   /// Converts the style to a map for the MethodChannel.
@@ -74,6 +101,9 @@ class NativeOverlayStyle {
       'position': position.name,
       'xOffset': xOffset,
       'yOffset': yOffset,
+      'shape': shape.name,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
     };
   }
 }

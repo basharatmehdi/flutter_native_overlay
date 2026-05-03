@@ -86,6 +86,9 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val xOffset = call.argument<Int>("xOffset") ?: 0
                 val yOffset = call.argument<Int>("yOffset") ?: 100
                 val showButton = call.argument<Boolean>("showButton") ?: false
+                val shape = call.argument<String>("shape") ?: "rounded"
+                val width = call.argument<Double>("width")?.toFloat()
+                val height = call.argument<Double>("height")?.toFloat()
                 val isDraggable = call.argument<Boolean>("isDraggable") ?: true
                 
                 overlayManager?.showOverlay(
@@ -103,6 +106,9 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                     xOffset, 
                     yOffset,
                     showButton,
+                    shape,
+                    width,
+                    height,
                     isDraggable
                 )
                 result.success(true)

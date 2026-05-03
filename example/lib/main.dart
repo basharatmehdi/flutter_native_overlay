@@ -83,108 +83,162 @@ class _MyAppState extends State<MyApp> {
         primaryColor: Colors.deepPurple,
         scaffoldBackgroundColor: const Color(0xFF121212),
       ),
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text('Native Overlay Demo'),
-          backgroundColor: Colors.deepPurple,
-          elevation: 0,
-        ),
-        body: SingleChildScrollView(
-          padding: const EdgeInsets.all(16.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _buildSectionHeader('Edge-to-Edge Native Padding'),
-              _buildInfoCard(
-                'Top: ${_nativePadding['top']?.toStringAsFixed(1) ?? '0.0'}\n'
-                'Bottom: ${_nativePadding['bottom']?.toStringAsFixed(1) ?? '0.0'}\n'
-                'Left: ${_nativePadding['left']?.toStringAsFixed(1) ?? '0.0'}\n'
-                'Right: ${_nativePadding['right']?.toStringAsFixed(1) ?? '0.0'}',
-                Icons.padding,
-              ),
-              const SizedBox(height: 24),
-
-              _buildSectionHeader('Android System Overlay'),
-              _buildInfoCard(
-                'Permission: ${_hasOverlayPermission ? "Granted" : "Denied"}',
-                _hasOverlayPermission ? Icons.check_circle : Icons.error,
-                color: _hasOverlayPermission ? Colors.green : Colors.redAccent,
-              ),
-              const SizedBox(height: 16),
-              if (!_hasOverlayPermission)
-                ElevatedButton.icon(
-                  onPressed: _requestPermissions,
-                  icon: const Icon(Icons.security),
-                  label: const Text('Request Overlay Permission'),
-                  style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    backgroundColor: Colors.deepPurpleAccent,
-                  ),
+      home: Builder(
+        builder: (context) => Scaffold(
+          appBar: AppBar(
+            title: const Text('Native Overlay Demo'),
+            backgroundColor: Colors.deepPurple,
+            elevation: 0,
+          ),
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _buildSectionHeader('Edge-to-Edge Native Padding'),
+                _buildInfoCard(
+                  'Top: ${_nativePadding['top']?.toStringAsFixed(1) ?? '0.0'}\n'
+                  'Bottom: ${_nativePadding['bottom']?.toStringAsFixed(1) ?? '0.0'}\n'
+                  'Left: ${_nativePadding['left']?.toStringAsFixed(1) ?? '0.0'}\n'
+                  'Right: ${_nativePadding['right']?.toStringAsFixed(1) ?? '0.0'}',
+                  Icons.padding,
                 ),
-              if (_hasOverlayPermission) ...[
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          _flutterNativeOverlayPlugin.showOverlay(
-                            // title: 'Pharmacy Alert',
-                            // content:
-                            //     'Incoming Call: John Doe\nPrevious Purchase: Paracetamol',
-                            style: NativeOverlayStyle(
-                              buttonText: 'Acknowledge',
-                              backgroundColor: Colors.deepPurple,
-                              titleColor: Colors.white,
-                              textColor: Colors.white70,
-                              buttonBackgroundColor: Colors.tealAccent,
-                              buttonTextColor: Colors.black,
-                              borderRadius: 24.0,
+                const SizedBox(height: 24),
+
+                _buildSectionHeader('Android System Overlay'),
+                _buildInfoCard(
+                  'Permission: ${_hasOverlayPermission ? "Granted" : "Denied"}',
+                  _hasOverlayPermission ? Icons.check_circle : Icons.error,
+                  color: _hasOverlayPermission
+                      ? Colors.green
+                      : Colors.redAccent,
+                ),
+                const SizedBox(height: 16),
+                if (!_hasOverlayPermission)
+                  ElevatedButton.icon(
+                    onPressed: _requestPermissions,
+                    icon: const Icon(Icons.security),
+                    label: const Text('Request Overlay Permission'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      backgroundColor: Colors.deepPurpleAccent,
+                    ),
+                  ),
+                if (_hasOverlayPermission) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            _flutterNativeOverlayPlugin.showOverlay(
+                              title: 'Pharmacy Alert',
+                              content:
+                                  'Incoming Call: John Doe\nPrevious Purchase: Paracetamol',
+                              isDraggable: true,
+                              style: NativeOverlayStyle(
+                                buttonText: 'Acknowledge',
+                                backgroundColor: Colors.deepPurple,
+                                titleColor: Colors.white,
+                                textColor: Colors.white70,
+                                buttonBackgroundColor: Colors.tealAccent,
+                                buttonTextColor: Colors.black,
+                                borderRadius: 50.0,
+                                height: 100,
+                                width: 100,
+                              ),
+                            );
+                          },
+                          icon: const Icon(Icons.visibility),
+                          label: const Text('Show Overlay'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor: Colors.green,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            _flutterNativeOverlayPlugin.hideOverlay();
+                          },
+                          icon: const Icon(Icons.visibility_off),
+                          label: const Text('Hide Overlay'),
+                          style: ElevatedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            backgroundColor: Colors.redAccent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton.icon(
+                    onPressed: () async {
+                      final bytes = await _flutterNativeOverlayPlugin
+                          .captureWidget(
+                            context,
+                            Container(
+                              width: 80,
+                              height: 80,
+                              decoration: const BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: LinearGradient(
+                                  colors: [
+                                    Colors.deepPurple,
+                                    Colors.tealAccent,
+                                  ],
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.phone,
+                                color: Colors.white,
+                                size: 36,
+                              ),
                             ),
                           );
-                        },
-                        icon: const Icon(Icons.visibility),
-                        label: const Text('Show Overlay'),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: Colors.green,
-                        ),
-                      ),
+
+                      if (bytes != null) {
+                        _flutterNativeOverlayPlugin.showOverlay(
+                          isDraggable: true,
+                          customImageBytes: bytes,
+                          style: const NativeOverlayStyle(
+                            shape: OverlayShape.circle,
+                            width: 80,
+                            height: 80,
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.bubble_chart),
+                    label: const Text('Show Widget as Circle Overlay'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      backgroundColor: Colors.deepPurpleAccent,
                     ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: ElevatedButton.icon(
-                        onPressed: () {
-                          _flutterNativeOverlayPlugin.hideOverlay();
-                        },
-                        icon: const Icon(Icons.visibility_off),
-                        label: const Text('Hide Overlay'),
-                        style: ElevatedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: Colors.redAccent,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
+                ],
+
+                const SizedBox(height: 32),
+                _buildSectionHeader('iOS Live Activity / Dynamic Island'),
+                ElevatedButton.icon(
+                  onPressed: () {
+                    _flutterNativeOverlayPlugin.startLiveActivity(
+                      title: 'Delivery Status',
+                      content: 'Arriving in 5 mins',
+                    );
+                  },
+                  icon: const Icon(Icons.apple),
+                  label: const Text('Start Live Activity'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    backgroundColor: Colors.blueAccent,
+                  ),
                 ),
               ],
-
-              const SizedBox(height: 32),
-              _buildSectionHeader('iOS Live Activity / Dynamic Island'),
-              ElevatedButton.icon(
-                onPressed: () {
-                  _flutterNativeOverlayPlugin.startLiveActivity(
-                    title: 'Delivery Status',
-                    content: 'Arriving in 5 mins',
-                  );
-                },
-                icon: const Icon(Icons.apple),
-                label: const Text('Start Live Activity'),
-                style: ElevatedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  backgroundColor: Colors.blueAccent,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
