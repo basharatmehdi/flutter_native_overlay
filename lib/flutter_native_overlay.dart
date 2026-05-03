@@ -21,12 +21,50 @@ class FlutterNativeOverlay {
     return FlutterNativeOverlayPlatform.instance.requestOverlayPermission();
   }
 
-  /// Show a true system overlay (Android only).
+  /// Show a text-based overlay with optional avatar and button.
   ///
-  /// You can either:
-  /// - Provide [title] + [content] for a standard text card layout.
-  /// - Provide [customImageBytes] (PNG bytes) to render any Flutter widget —
-  ///   capture it first using a [RepaintBoundary] with a [GlobalKey].
+  /// This uses the native layout builder to ensure high performance and
+  /// system-level integration.
+  Future<bool> showText({
+    required String title,
+    String? content,
+    Uint8List? avatarBytes,
+    NativeOverlayStyle style = const NativeOverlayStyle(),
+    bool isDraggable = true,
+  }) {
+    return showOverlay(
+      title: title,
+      content: content,
+      style: style,
+      avatarBytes: avatarBytes,
+      isDraggable: isDraggable,
+    );
+  }
+
+  /// Show a custom Flutter widget as a native overlay.
+  ///
+  /// The [widget] is rendered off-screen using [captureWidget] and then
+  /// displayed as a high-fidelity image on the native side.
+  Future<bool> showCustom({
+    required BuildContext context,
+    required Widget widget,
+    NativeOverlayStyle style = const NativeOverlayStyle(),
+    bool isDraggable = true,
+    double pixelRatio = 3.0,
+  }) async {
+    final bytes = await captureWidget(context, widget, pixelRatio: pixelRatio);
+    if (bytes == null) return false;
+
+    return showOverlay(
+      customImageBytes: bytes,
+      style: style,
+      isDraggable: isDraggable,
+    );
+  }
+
+  /// Low-level method to show a system overlay (Android only).
+  ///
+  /// Prefer using [showText] or [showCustom] for a cleaner API.
   Future<bool> showOverlay({
     String? title,
     String? content,

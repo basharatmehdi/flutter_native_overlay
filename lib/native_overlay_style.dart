@@ -12,123 +12,246 @@ enum OverlayPosition {
 }
 
 /// The shape of the overlay container.
-///
-/// - [rounded]: Uses [NativeOverlayStyle.borderRadius] for corner rounding (default).
-/// - [square]: Forces sharp corners (borderRadius = 0).
-/// - [circle]: Clips the overlay into a perfect circle.
-enum OverlayShape {
-  rounded,
-  square,
-  circle,
-}
+enum OverlayShape { rounded, square, circle }
 
 /// Defines the visual styling for the native overlay.
 class NativeOverlayStyle {
-  /// The background color of the overlay card.
-  final Color backgroundColor;
+  /// Container styling (background, shape, position, size).
+  final NativeContainerStyle container;
 
-  /// The color of the title text.
-  final Color titleColor;
+  /// Text styling (colors, font sizes).
+  final NativeContentStyle content;
 
-  /// The color of the main content text.
-  final Color textColor;
+  /// Action button styling.
+  final NativeButtonStyle button;
 
-  /// The background color of the action button.
-  final Color buttonBackgroundColor;
-
-  /// The text color of the action button.
-  final Color buttonTextColor;
-
-  /// The corner radius of the overlay card and button.
-  /// Only used when [shape] is [OverlayShape.rounded].
-  final double borderRadius;
-
-  /// The text to display on the action button.
-  final String buttonText;
-
-  /// Whether to show the action button. Defaults to false.
-  final bool showButton;
-
-  /// The gravity/position of the overlay on the screen.
-  final OverlayPosition position;
-
-  /// The horizontal offset from the defined position.
-  final int xOffset;
-
-  /// The vertical offset from the defined position.
-  final int yOffset;
-
-  /// The shape of the overlay container.
-  /// Defaults to [OverlayShape.rounded].
-  final OverlayShape shape;
-
-  /// Optional fixed width of the overlay in logical pixels.
-  /// If null, the overlay sizes itself to its content (WRAP_CONTENT).
-  final double? width;
-
-  /// Optional fixed height of the overlay in logical pixels.
-  /// If null, the overlay sizes itself to its content (WRAP_CONTENT).
-  final double? height;
-
-  /// The font size of the title text. Defaults to 18.0.
-  final double titleFontSize;
-
-  /// The font size of the content text. Defaults to 14.0.
-  final double contentFontSize;
-
-  /// The font size of the button text. Defaults to 14.0.
-  final double buttonFontSize;
-
-  /// The size of the avatar/image if provided. Defaults to 48.0.
-  final double avatarSize;
-
-  /// The corner radius of the avatar image. Defaults to 24.0 (circular).
-  final double avatarBorderRadius;
+  /// Avatar/Leading image styling.
+  final NativeAvatarStyle avatar;
 
   const NativeOverlayStyle({
-    this.backgroundColor = const Color(0xFF121212),
-    this.titleColor = const Color(0xFFFFFFFF),
-    this.textColor = const Color(0xB3FFFFFF), // White70
-    this.buttonBackgroundColor = const Color(0xFF424242), // Grey 800
-    this.buttonTextColor = const Color(0xFFFFFFFF),
-    this.borderRadius = 16.0,
-    this.buttonText = 'Close',
-    this.showButton = false,
-    this.position = OverlayPosition.top,
-    this.xOffset = 0,
-    this.yOffset = 100,
-    this.shape = OverlayShape.rounded,
-    this.width,
-    this.height,
-    this.titleFontSize = 18.0,
-    this.contentFontSize = 14.0,
-    this.buttonFontSize = 14.0,
-    this.avatarSize = 48.0,
-    this.avatarBorderRadius = 24.0,
+    this.container = const NativeContainerStyle(),
+    this.content = const NativeContentStyle(),
+    this.button = const NativeButtonStyle(),
+    this.avatar = const NativeAvatarStyle(),
   });
+
+  /// Creates a copy of this style with the given fields replaced.
+  NativeOverlayStyle copyWith({
+    NativeContainerStyle? container,
+    NativeContentStyle? content,
+    NativeButtonStyle? button,
+    NativeAvatarStyle? avatar,
+  }) {
+    return NativeOverlayStyle(
+      container: container ?? this.container,
+      content: content ?? this.content,
+      button: button ?? this.button,
+      avatar: avatar ?? this.avatar,
+    );
+  }
 
   /// Converts the style to a map for the MethodChannel.
   Map<String, dynamic> toMap() {
     return {
+      ...container.toMap(),
+      ...content.toMap(),
+      ...button.toMap(),
+      ...avatar.toMap(),
+    };
+  }
+}
+
+/// Styling for the overlay's outer container.
+class NativeContainerStyle {
+  final Color backgroundColor;
+  final OverlayShape shape;
+  final double borderRadius;
+  final OverlayPosition position;
+  final int xOffset;
+  final int yOffset;
+  final double? width;
+  final double? height;
+  final NativeEdgeInsets padding;
+
+  const NativeContainerStyle({
+    this.backgroundColor = const Color(0xFF121212),
+    this.shape = OverlayShape.rounded,
+    this.borderRadius = 16.0,
+    this.position = OverlayPosition.top,
+    this.xOffset = 0,
+    this.yOffset = 100,
+    this.width,
+    this.height,
+    this.padding = const NativeEdgeInsets.all(16.0),
+  });
+
+  NativeContainerStyle copyWith({
+    Color? backgroundColor,
+    OverlayShape? shape,
+    double? borderRadius,
+    OverlayPosition? position,
+    int? xOffset,
+    int? yOffset,
+    double? width,
+    double? height,
+    NativeEdgeInsets? padding,
+  }) {
+    return NativeContainerStyle(
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      shape: shape ?? this.shape,
+      borderRadius: borderRadius ?? this.borderRadius,
+      position: position ?? this.position,
+      xOffset: xOffset ?? this.xOffset,
+      yOffset: yOffset ?? this.yOffset,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      padding: padding ?? this.padding,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
       'backgroundColor': backgroundColor.toARGB32(),
-      'titleColor': titleColor.toARGB32(),
-      'textColor': textColor.toARGB32(),
-      'buttonBackgroundColor': buttonBackgroundColor.toARGB32(),
-      'buttonTextColor': buttonTextColor.toARGB32(),
+      'shape': shape.name,
       'borderRadius': borderRadius,
-      'buttonText': buttonText,
-      'showButton': showButton,
       'position': position.name,
       'xOffset': xOffset,
       'yOffset': yOffset,
-      'shape': shape.name,
-      'titleFontSize': titleFontSize,
-      'contentFontSize': contentFontSize,
-      'buttonFontSize': buttonFontSize,
-      'avatarSize': avatarSize,
-      'avatarBorderRadius': avatarBorderRadius,
+      'paddingLeft': padding.left,
+      'paddingTop': padding.top,
+      'paddingRight': padding.right,
+      'paddingBottom': padding.bottom,
       if (width != null) 'width': width,
       if (height != null) 'height': height,
     };
+  }
+}
+
+/// A simplified version of EdgeInsets for native passing.
+class NativeEdgeInsets {
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  const NativeEdgeInsets.all(double value)
+    : left = value,
+      top = value,
+      right = value,
+      bottom = value;
+
+  const NativeEdgeInsets.only({
+    this.left = 0.0,
+    this.top = 0.0,
+    this.right = 0.0,
+    this.bottom = 0.0,
+  });
+
+  const NativeEdgeInsets.symmetric({
+    double horizontal = 0.0,
+    double vertical = 0.0,
+  }) : left = horizontal,
+       right = horizontal,
+       top = vertical,
+       bottom = vertical;
+}
+
+/// Styling for the text content within the overlay.
+class NativeContentStyle {
+  final Color titleColor;
+  final double titleFontSize;
+  final Color textColor;
+  final double contentFontSize;
+
+  const NativeContentStyle({
+    this.titleColor = const Color(0xFFFFFFFF),
+    this.titleFontSize = 18.0,
+    this.textColor = const Color(0xB3FFFFFF), // White70
+    this.contentFontSize = 14.0,
+  });
+
+  NativeContentStyle copyWith({
+    Color? titleColor,
+    double? titleFontSize,
+    Color? textColor,
+    double? contentFontSize,
+  }) {
+    return NativeContentStyle(
+      titleColor: titleColor ?? this.titleColor,
+      titleFontSize: titleFontSize ?? this.titleFontSize,
+      textColor: textColor ?? this.textColor,
+      contentFontSize: contentFontSize ?? this.contentFontSize,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'titleColor': titleColor.toARGB32(),
+      'titleFontSize': titleFontSize,
+      'textColor': textColor.toARGB32(),
+      'contentFontSize': contentFontSize,
+    };
+  }
+}
+
+/// Styling for the optional action button.
+class NativeButtonStyle {
+  final bool showButton;
+  final String text;
+  final Color backgroundColor;
+  final Color textColor;
+  final double fontSize;
+
+  const NativeButtonStyle({
+    this.showButton = false,
+    this.text = 'Close',
+    this.backgroundColor = const Color(0xFF424242), // Grey 800
+    this.textColor = const Color(0xFFFFFFFF),
+    this.fontSize = 14.0,
+  });
+
+  NativeButtonStyle copyWith({
+    bool? showButton,
+    String? text,
+    Color? backgroundColor,
+    Color? textColor,
+    double? fontSize,
+  }) {
+    return NativeButtonStyle(
+      showButton: showButton ?? this.showButton,
+      text: text ?? this.text,
+      backgroundColor: backgroundColor ?? this.backgroundColor,
+      textColor: textColor ?? this.textColor,
+      fontSize: fontSize ?? this.fontSize,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'showButton': showButton,
+      'buttonText': text,
+      'buttonBackgroundColor': backgroundColor.toARGB32(),
+      'buttonTextColor': textColor.toARGB32(),
+      'buttonFontSize': fontSize,
+    };
+  }
+}
+
+/// Styling for the optional avatar/leading image.
+class NativeAvatarStyle {
+  final double size;
+  final double borderRadius;
+
+  const NativeAvatarStyle({this.size = 48.0, this.borderRadius = 24.0});
+
+  NativeAvatarStyle copyWith({double? size, double? borderRadius}) {
+    return NativeAvatarStyle(
+      size: size ?? this.size,
+      borderRadius: borderRadius ?? this.borderRadius,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {'avatarSize': size, 'avatarBorderRadius': borderRadius};
   }
 }

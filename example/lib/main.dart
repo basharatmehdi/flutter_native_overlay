@@ -130,24 +130,30 @@ class _MyAppState extends State<MyApp> {
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            _flutterNativeOverlayPlugin.showOverlay(
+                            _flutterNativeOverlayPlugin.showText(
                               title: 'Phone',
-                              // content:
-                              //     'Incoming Call: John Doe\nPrevious Purchase: Paracetamol',
+                              content: 'Some random text to test',
                               isDraggable: true,
-                              style: NativeOverlayStyle(
-                                buttonText: 'Acknowledge',
-                                titleFontSize: 12,
-                                contentFontSize: 5,
-                                backgroundColor: Colors.deepPurple,
-                                titleColor: Colors.white,
-                                textColor: Colors.white70,
-                                buttonBackgroundColor: Colors.tealAccent,
-                                buttonTextColor: Colors.black,
-                                // borderRadius: 50.0,
-                                shape: OverlayShape.circle,
-                                height: 70,
-                                width: 70,
+                              style: const NativeOverlayStyle(
+                                container: NativeContainerStyle(
+                                  backgroundColor: Colors.deepPurple,
+                                  shape: OverlayShape.circle,
+                                  height: 70,
+                                  width: 70,
+                                  padding: const NativeEdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                content: NativeContentStyle(
+                                  titleFontSize: 12,
+                                  titleColor: Colors.white,
+                                ),
+                                button: NativeButtonStyle(
+                                  text: 'Acknowledge',
+                                  backgroundColor: Colors.tealAccent,
+                                  textColor: Colors.black,
+                                ),
                               ),
                             );
                           },
@@ -168,19 +174,25 @@ class _MyAppState extends State<MyApp> {
                             );
                             final Uint8List bytes = data.buffer.asUint8List();
 
-                            _flutterNativeOverlayPlugin.showOverlay(
+                            _flutterNativeOverlayPlugin.showText(
                               title: 'Incoming Call',
                               content: 'John Doe is calling...',
                               avatarBytes: bytes,
                               isDraggable: true,
                               style: const NativeOverlayStyle(
-                                backgroundColor: Color(0xFF1E1E1E),
-                                borderRadius: 24.0,
-                                avatarSize: 56.0,
-                                avatarBorderRadius: 28.0, // Circular avatar
-                                showButton: true,
-                                buttonText: 'Decline',
-                                buttonBackgroundColor: Colors.redAccent,
+                                container: NativeContainerStyle(
+                                  backgroundColor: Color(0xFF1E1E1E),
+                                  borderRadius: 24.0,
+                                ),
+                                avatar: NativeAvatarStyle(
+                                  size: 56.0,
+                                  borderRadius: 28.0,
+                                ),
+                                button: NativeButtonStyle(
+                                  showButton: true,
+                                  text: 'Decline',
+                                  backgroundColor: Colors.redAccent,
+                                ),
                               ),
                             );
                           },
@@ -207,42 +219,33 @@ class _MyAppState extends State<MyApp> {
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
                     onPressed: () async {
-                      final bytes = await _flutterNativeOverlayPlugin
-                          .captureWidget(
-                            context,
-                            Container(
-                              width: 80,
-                              height: 80,
-                              decoration: const BoxDecoration(
-                                shape: BoxShape.circle,
-                                gradient: LinearGradient(
-                                  colors: [
-                                    Colors.deepPurple,
-                                    Colors.tealAccent,
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                              ),
-                              child: const Icon(
-                                Icons.phone,
-                                color: Colors.white,
-                                size: 36,
-                              ),
+                      _flutterNativeOverlayPlugin.showCustom(
+                        context: context,
+                        widget: Container(
+                          width: 80,
+                          height: 80,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [Colors.deepPurple, Colors.tealAccent],
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
                             ),
-                          );
-
-                      if (bytes != null) {
-                        _flutterNativeOverlayPlugin.showOverlay(
-                          isDraggable: true,
-                          customImageBytes: bytes,
-                          style: const NativeOverlayStyle(
+                          ),
+                          child: const Icon(
+                            Icons.phone,
+                            color: Colors.white,
+                            size: 36,
+                          ),
+                        ),
+                        style: const NativeOverlayStyle(
+                          container: NativeContainerStyle(
                             shape: OverlayShape.circle,
                             width: 80,
                             height: 80,
                           ),
-                        );
-                      }
+                        ),
+                      );
                     },
                     icon: const Icon(Icons.bubble_chart),
                     label: const Text('Show Widget as Circle Overlay'),

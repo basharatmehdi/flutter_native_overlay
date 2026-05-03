@@ -43,6 +43,10 @@ class NativeOverlayManager(private val context: Context) {
         avatarBytes: ByteArray? = null,
         avatarSize: Float = 48f,
         avatarBorderRadius: Float = 24f,
+        paddingLeft: Float = 16f,
+        paddingTop: Float = 16f,
+        paddingRight: Float = 16f,
+        paddingBottom: Float = 16f,
         isDraggable: Boolean = true
     ) {
         hideOverlay()
@@ -113,8 +117,12 @@ class NativeOverlayManager(private val context: Context) {
                     clipToOutline = true
                 }
                 
-                val padding = (16 * density).toInt()
-                setPadding(padding, padding, padding, padding)
+                setPadding(
+                    (paddingLeft * density).toInt(),
+                    (paddingTop * density).toInt(),
+                    (paddingRight * density).toInt(),
+                    (paddingBottom * density).toInt()
+                )
 
                 // Add Avatar if provided
                 if (avatarBytes != null) {
