@@ -220,7 +220,7 @@ class _MyAppState extends State<MyApp> {
                                 ),
                                 progress: const NativeProgressStyle(
                                   color: Colors.white,
-                                  height: 6,
+                                  height: 8,
                                 ),
                               ),
                             );

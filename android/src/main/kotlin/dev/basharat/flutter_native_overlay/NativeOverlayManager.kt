@@ -112,10 +112,12 @@ class NativeOverlayManager(private val context: Context) {
         } else {
             android.widget.LinearLayout(context).apply {
                 orientation = android.widget.LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+                val shouldCenter = (content.isNullOrEmpty() && !showButton && avatarBytes == null) || shape == "circle"
+                gravity = if (shouldCenter) Gravity.CENTER else Gravity.CENTER_VERTICAL
                 layoutParams = android.widget.LinearLayout.LayoutParams(
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                    if (shouldCenter) android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                    else android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                 )
                 
                 setPadding(
@@ -151,10 +153,14 @@ class NativeOverlayManager(private val context: Context) {
 
                 val textContainer = android.widget.LinearLayout(context).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
-                    layoutParams = android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
-                    
-                    val isTitleOnly = content.isNullOrEmpty() && !showButton
-                    if (isTitleOnly && avatarBytes == null) {
+                    val shouldCenter = (content.isNullOrEmpty() && !showButton && avatarBytes == null) || shape == "circle"
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        0,
+                        if (shouldCenter) android.view.ViewGroup.LayoutParams.MATCH_PARENT
+                        else android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                        1f
+                    )
+                    if (shouldCenter) {
                         gravity = Gravity.CENTER
                     }
                     
@@ -163,7 +169,7 @@ class NativeOverlayManager(private val context: Context) {
                         setTextColor(titleColor)
                         textSize = titleFontSize
                         setTypeface(null, android.graphics.Typeface.BOLD)
-                        if (isTitleOnly && avatarBytes == null) {
+                        if (shouldCenter) {
                             gravity = Gravity.CENTER
                         } else {
                             setPadding(0, 0, 0, if (content.isNullOrEmpty()) 0 else (4 * density).toInt())
@@ -175,6 +181,9 @@ class NativeOverlayManager(private val context: Context) {
                             text = content
                             setTextColor(textColor)
                             textSize = contentFontSize
+                            if (shouldCenter) {
+                                gravity = Gravity.CENTER
+                            }
                             visibility = android.view.View.VISIBLE
                         } else {
                             visibility = android.view.View.GONE
