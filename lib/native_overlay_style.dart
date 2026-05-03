@@ -34,6 +34,9 @@ class NativeOverlayStyle {
   /// The text to display on the action button.
   final String buttonText;
 
+  /// Whether to show the action button. Defaults to false.
+  final bool showButton;
+
   /// The gravity/position of the overlay on the screen.
   final OverlayPosition position;
 
@@ -51,6 +54,7 @@ class NativeOverlayStyle {
     this.buttonTextColor = const Color(0xFFFFFFFF),
     this.borderRadius = 16.0,
     this.buttonText = 'Close',
+    this.showButton = false,
     this.position = OverlayPosition.top,
     this.xOffset = 0,
     this.yOffset = 100,
@@ -66,6 +70,7 @@ class NativeOverlayStyle {
       'buttonTextColor': buttonTextColor.toARGB32(),
       'borderRadius': borderRadius,
       'buttonText': buttonText,
+      'showButton': showButton,
       'position': position.name,
       'xOffset': xOffset,
       'yOffset': yOffset,

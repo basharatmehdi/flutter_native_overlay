@@ -32,6 +32,7 @@ class NativeOverlayManager(private val context: Context) {
         position: String,
         xOffset: Int,
         yOffset: Int,
+        showButton: Boolean = false,
         isDraggable: Boolean = true
     ) {
         hideOverlay()
@@ -75,27 +76,29 @@ class NativeOverlayManager(private val context: Context) {
                     textSize = 14f
                     setPadding(0, 0, 0, (16 * density).toInt())
                 }
-                
-                val closeButton = android.widget.Button(context).apply {
-                    text = buttonText ?: "Close"
-                    setTextColor(buttonTextColor)
-                    isAllCaps = false
-                    
-                    background = android.graphics.drawable.GradientDrawable().apply {
-                        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                        cornerRadius = (borderRadius / 2) * density
-                        setColor(buttonBgColor)
-                    }
-                    
-                    setOnClickListener { 
-                        eventSink?.success(mapOf("event" to "button_clicked"))
-                        hideOverlay() 
-                    }
-                }
-                
+
                 addView(titleView)
                 addView(contentView)
-                addView(closeButton)
+                
+                if (showButton) {
+                    val closeButton = android.widget.Button(context).apply {
+                        text = buttonText
+                        setTextColor(buttonTextColor)
+                        isAllCaps = false
+                        
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                            cornerRadius = (borderRadius / 2) * density
+                            setColor(buttonBgColor)
+                        }
+                        
+                        setOnClickListener { 
+                            eventSink?.success(mapOf("event" to "button_clicked"))
+                            hideOverlay() 
+                        }
+                    }
+                    addView(closeButton)
+                }
             }
         }
         
