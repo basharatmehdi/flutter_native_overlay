@@ -13,6 +13,7 @@ import io.flutter.plugin.common.EventChannel
 class NativeOverlayManager(private val context: Context) {
     private var windowManager: WindowManager? = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager?
     private var overlayView: View? = null
+    private var dismissView: View? = null
     
     // Sink to send events back to Flutter
     var eventSink: EventChannel.EventSink? = null
@@ -127,6 +128,7 @@ class NativeOverlayManager(private val context: Context) {
                         initialTouchX = event.rawX
                         initialTouchY = event.rawY
                         isMoving = false
+                        showDismissView()
                         true
                     }
                     MotionEvent.ACTION_MOVE -> {
@@ -145,10 +147,24 @@ class NativeOverlayManager(private val context: Context) {
                         } catch (e: Exception) {
                             e.printStackTrace()
                         }
+                        
+                        // Check if hovering over dismiss area
+                        val screenHeight = context.resources.displayMetrics.heightPixels
+                        val isHovering = event.rawY > screenHeight - (150 * density)
+                        updateDismissView(isHovering)
+                        
                         true
                     }
                     MotionEvent.ACTION_UP -> {
-                        if (!isMoving) {
+                        val screenHeight = context.resources.displayMetrics.heightPixels
+                        val isHovering = event.rawY > screenHeight - (150 * density)
+                        
+                        hideDismissView()
+                        
+                        if (isHovering) {
+                            eventSink?.success(mapOf("event" to "overlay_dismissed"))
+                            hideOverlay()
+                        } else if (!isMoving) {
                             v.performClick()
                             eventSink?.success(mapOf("event" to "overlay_clicked"))
                         }
@@ -172,12 +188,89 @@ class NativeOverlayManager(private val context: Context) {
     
     fun hideOverlay() {
         try {
+            hideDismissView()
             if (overlayView != null) {
                 windowManager?.removeView(overlayView)
                 overlayView = null
             }
         } catch (e: Exception) {
             e.printStackTrace()
+        }
+    }
+    
+    private fun showDismissView() {
+        if (dismissView != null) return
+        val density = context.resources.displayMetrics.density
+        
+        val frameLayout = android.widget.FrameLayout(context).apply {
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(android.graphics.Color.parseColor("#99000000")) // Translucent dark
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                elevation = 8f * density
+            }
+        }
+        
+        val imageView = android.widget.ImageView(context).apply {
+            setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+            setColorFilter(android.graphics.Color.WHITE)
+            layoutParams = android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.CENTER
+            )
+        }
+        
+        frameLayout.addView(imageView)
+        
+        val size = (60 * density).toInt()
+        
+        val layoutParams = WindowManager.LayoutParams(
+            size,
+            size,
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            y = (48 * density).toInt() // Margin from bottom
+        }
+        
+        dismissView = frameLayout
+        try {
+            windowManager?.addView(dismissView, layoutParams)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+    
+    private fun hideDismissView() {
+        try {
+            if (dismissView != null) {
+                windowManager?.removeView(dismissView)
+                dismissView = null
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+    
+    private fun updateDismissView(isHovering: Boolean) {
+        val view = dismissView ?: return
+        
+        if (isHovering) {
+            view.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(android.graphics.Color.parseColor("#FF4444")) // Solid red
+            }
+            view.animate().scaleX(1.2f).scaleY(1.2f).setDuration(150).start()
+        } else {
+            view.background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(android.graphics.Color.parseColor("#99000000")) // Translucent dark
+            }
+            view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(150).start()
         }
     }
 }
