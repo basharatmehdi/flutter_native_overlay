@@ -15,8 +15,9 @@ class NativeOverlayManager(private val context: Context) {
     private var overlayView: View? = null
     private var dismissView: View? = null
     
-    // Sink to send events back to Flutter
     var eventSink: EventChannel.EventSink? = null
+    
+    private var currentPosition: String = "top"
 
     fun showOverlay(
         title: String?,
@@ -42,6 +43,7 @@ class NativeOverlayManager(private val context: Context) {
         isDraggable: Boolean = true
     ) {
         hideOverlay()
+        this.currentPosition = position
         
         val density = context.resources.displayMetrics.density
         
@@ -263,20 +265,56 @@ class NativeOverlayManager(private val context: Context) {
             }
         }
         
+        view.alpha = 0f
+        val animOffset = 40f * density
+        view.translationY = when {
+            position.contains("top") -> -animOffset
+            position.contains("bottom") -> animOffset
+            else -> 0f
+        }
+        
         try {
-            windowManager?.addView(overlayView, layoutParams)
+            windowManager?.addView(view, layoutParams)
+
+            view.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(400)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.2f))
+                .start()
         } catch (e: Exception) {
             e.printStackTrace()
         }
     }
     
     fun hideOverlay() {
+        val view = overlayView ?: return
+        overlayView = null
+        
+        val density = context.resources.displayMetrics.density
+        val animOffset = 40f * density
+        
+        val targetY = when {
+            currentPosition.contains("top") -> -animOffset
+            currentPosition.contains("bottom") -> animOffset
+            else -> 0f
+        }
+        
         try {
             hideDismissView()
-            if (overlayView != null) {
-                windowManager?.removeView(overlayView)
-                overlayView = null
-            }
+            
+            view.animate()
+                .alpha(0f)
+                .translationY(targetY)
+                .setDuration(300)
+                .withEndAction {
+                    try {
+                        windowManager?.removeView(view)
+                    } catch (e: Exception) {
+                        // View might already be gone
+                    }
+                }
+                .start()
         } catch (e: Exception) {
             e.printStackTrace()
         }
