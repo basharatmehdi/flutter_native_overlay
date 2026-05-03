@@ -113,6 +113,15 @@ class _MyAppState extends State<MyApp> {
                           _flutterNativeOverlayPlugin.showOverlay(
                             title: 'Pharmacy Alert', 
                             content: 'Incoming Call: John Doe\nPrevious Purchase: Paracetamol',
+                            style: NativeOverlayStyle(
+                              buttonText: 'Acknowledge',
+                              backgroundColor: Colors.deepPurple,
+                              titleColor: Colors.white,
+                              textColor: Colors.white70,
+                              buttonBackgroundColor: Colors.tealAccent,
+                              buttonTextColor: Colors.black,
+                              borderRadius: 24.0,
+                            ),
                           );
                         },
                         icon: const Icon(Icons.visibility),

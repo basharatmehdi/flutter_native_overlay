@@ -15,7 +15,11 @@ class MockFlutterNativeOverlayPlatform
   Future<bool> requestOverlayPermission() => Future.value(true);
 
   @override
-  Future<bool> showOverlay({required String title, required String content}) => Future.value(true);
+  Future<bool> showOverlay({
+    required String title, 
+    required String content,
+    NativeOverlayStyle? style,
+  }) => Future.value(true);
 
   @override
   Future<bool> hideOverlay() => Future.value(true);

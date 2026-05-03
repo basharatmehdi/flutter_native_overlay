@@ -67,8 +67,19 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 
                 val title = call.argument<String>("title") ?: "Title"
                 val content = call.argument<String>("content") ?: "Content"
+                val buttonText = call.argument<String>("buttonText") ?: "Close"
+                val backgroundColor = call.argument<Number>("backgroundColor")?.toInt() ?: android.graphics.Color.parseColor("#EE121212")
+                val titleColor = call.argument<Number>("titleColor")?.toInt() ?: android.graphics.Color.WHITE
+                val textColor = call.argument<Number>("textColor")?.toInt() ?: android.graphics.Color.WHITE
+                val buttonBackgroundColor = call.argument<Number>("buttonBackgroundColor")?.toInt() ?: android.graphics.Color.DKGRAY
+                val buttonTextColor = call.argument<Number>("buttonTextColor")?.toInt() ?: android.graphics.Color.WHITE
+                val borderRadius = call.argument<Double>("borderRadius")?.toFloat() ?: 16f
                 
-                showNativeOverlay(title, content)
+                showNativeOverlay(
+                    title, content, buttonText, backgroundColor, 
+                    titleColor, textColor, buttonBackgroundColor, 
+                    buttonTextColor, borderRadius
+                )
                 result.success(true)
             }
             "hideOverlay" -> {
@@ -101,37 +112,60 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
         }
     }
     
-    private fun showNativeOverlay(title: String, content: String) {
+    private fun showNativeOverlay(
+        title: String, content: String, buttonText: String, 
+        backgroundColor: Int, titleColor: Int, textColor: Int, 
+        buttonBgColor: Int, buttonTextColor: Int, borderRadius: Float
+    ) {
         if (context == null) return
         
         hideNativeOverlay()
         
         windowManager = context?.getSystemService(Context.WINDOW_SERVICE) as WindowManager?
+        val density = context?.resources?.displayMetrics?.density ?: 1f
         
-        // Very basic programmatic overlay to avoid needing XML layouts in the plugin initially
         val view = android.widget.LinearLayout(context).apply {
             orientation = android.widget.LinearLayout.VERTICAL
-            setBackgroundColor(android.graphics.Color.parseColor("#EE000000"))
-            setPadding(32, 32, 32, 32)
+            
+            // Apply Rounded Corners and Background Color
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                cornerRadius = borderRadius * density
+                setColor(backgroundColor)
+                // Add a subtle border
+                setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
+            }
+            
+            val padding = (16 * density).toInt()
+            setPadding(padding, padding, padding, padding)
             
             val titleView = TextView(context).apply {
                 text = title
-                setTextColor(android.graphics.Color.WHITE)
-                textSize = 16f
+                setTextColor(titleColor)
+                textSize = 18f
                 setTypeface(null, android.graphics.Typeface.BOLD)
+                setPadding(0, 0, 0, (8 * density).toInt())
             }
             
             val contentView = TextView(context).apply {
                 text = content
-                setTextColor(android.graphics.Color.WHITE)
+                setTextColor(textColor)
                 textSize = 14f
-                setPadding(0, 16, 0, 0)
+                setPadding(0, 0, 0, (16 * density).toInt())
             }
             
             val closeButton = android.widget.Button(context).apply {
-                text = "Close"
-                setTextColor(android.graphics.Color.WHITE)
-                setBackgroundColor(android.graphics.Color.DKGRAY)
+                text = buttonText
+                setTextColor(buttonTextColor)
+                isAllCaps = false
+                
+                // Style the button
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = (borderRadius / 2) * density
+                    setColor(buttonBgColor)
+                }
+                
                 setOnClickListener { hideNativeOverlay() }
             }
             

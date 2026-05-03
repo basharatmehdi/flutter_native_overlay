@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'flutter_native_overlay_platform_interface.dart';
+import 'native_overlay_style.dart';
 
 /// An implementation of [FlutterNativeOverlayPlatform] that uses method channels.
 class MethodChannelFlutterNativeOverlay extends FlutterNativeOverlayPlatform {
@@ -22,11 +23,21 @@ class MethodChannelFlutterNativeOverlay extends FlutterNativeOverlayPlatform {
   }
 
   @override
-  Future<bool> showOverlay({required String title, required String content}) async {
-    final result = await methodChannel.invokeMethod<bool>('showOverlay', {
+  Future<bool> showOverlay({
+    required String title, 
+    required String content,
+    NativeOverlayStyle? style,
+  }) async {
+    final Map<String, dynamic> arguments = {
       'title': title,
       'content': content,
-    });
+    };
+    
+    if (style != null) {
+      arguments.addAll(style.toMap());
+    }
+
+    final result = await methodChannel.invokeMethod<bool>('showOverlay', arguments);
     return result ?? false;
   }
 

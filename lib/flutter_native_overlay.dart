@@ -1,4 +1,7 @@
 import 'flutter_native_overlay_platform_interface.dart';
+import 'native_overlay_style.dart';
+
+export 'native_overlay_style.dart';
 
 class FlutterNativeOverlay {
   /// Check if the app has permission to draw system overlays (Android only)
@@ -12,8 +15,16 @@ class FlutterNativeOverlay {
   }
 
   /// Show a true system overlay (Android only)
-  Future<bool> showOverlay({required String title, required String content}) {
-    return FlutterNativeOverlayPlatform.instance.showOverlay(title: title, content: content);
+  Future<bool> showOverlay({
+    required String title, 
+    required String content,
+    NativeOverlayStyle? style,
+  }) {
+    return FlutterNativeOverlayPlatform.instance.showOverlay(
+      title: title, 
+      content: content,
+      style: style,
+    );
   }
 
   /// Hide the system overlay (Android only)

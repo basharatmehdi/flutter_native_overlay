@@ -1,0 +1,48 @@
+import 'package:flutter/painting.dart';
+
+/// Defines the visual styling for the native overlay.
+class NativeOverlayStyle {
+  /// The background color of the overlay card.
+  final Color backgroundColor;
+  
+  /// The color of the title text.
+  final Color titleColor;
+  
+  /// The color of the main content text.
+  final Color textColor;
+  
+  /// The background color of the action button.
+  final Color buttonBackgroundColor;
+  
+  /// The text color of the action button.
+  final Color buttonTextColor;
+  
+  /// The corner radius of the overlay card and button.
+  final double borderRadius;
+  
+  /// The text to display on the action button.
+  final String buttonText;
+
+  const NativeOverlayStyle({
+    this.backgroundColor = const Color(0xFF121212),
+    this.titleColor = const Color(0xFFFFFFFF),
+    this.textColor = const Color(0xB3FFFFFF), // White70
+    this.buttonBackgroundColor = const Color(0xFF424242), // Grey 800
+    this.buttonTextColor = const Color(0xFFFFFFFF),
+    this.borderRadius = 16.0,
+    this.buttonText = 'Close',
+  });
+
+  /// Converts the style to a map for the MethodChannel.
+  Map<String, dynamic> toMap() {
+    return {
+      'backgroundColor': backgroundColor.value,
+      'titleColor': titleColor.value,
+      'textColor': textColor.value,
+      'buttonBackgroundColor': buttonBackgroundColor.value,
+      'buttonTextColor': buttonTextColor.value,
+      'borderRadius': borderRadius,
+      'buttonText': buttonText,
+    };
+  }
+}

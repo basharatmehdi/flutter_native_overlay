@@ -1,6 +1,7 @@
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'flutter_native_overlay_method_channel.dart';
+import 'native_overlay_style.dart';
 
 abstract class FlutterNativeOverlayPlatform extends PlatformInterface {
   /// Constructs a FlutterNativeOverlayPlatform.
@@ -31,7 +32,11 @@ abstract class FlutterNativeOverlayPlatform extends PlatformInterface {
     throw UnimplementedError('requestOverlayPermission() has not been implemented.');
   }
 
-  Future<bool> showOverlay({required String title, required String content}) {
+  Future<bool> showOverlay({
+    required String title, 
+    required String content,
+    NativeOverlayStyle? style,
+  }) {
     throw UnimplementedError('showOverlay() has not been implemented.');
   }
 
