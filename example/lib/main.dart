@@ -140,7 +140,7 @@ class _MyAppState extends State<MyApp> {
                                   shape: OverlayShape.circle,
                                   height: 70,
                                   width: 70,
-                                  padding: const NativeEdgeInsets.symmetric(
+                                  padding: NativeEdgeInsets.symmetric(
                                     horizontal: 12,
                                     vertical: 8,
                                   ),

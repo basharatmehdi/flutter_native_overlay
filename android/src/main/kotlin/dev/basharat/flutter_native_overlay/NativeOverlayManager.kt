@@ -49,7 +49,7 @@ class NativeOverlayManager(private val context: Context) {
         paddingBottom: Float = 16f,
         isDraggable: Boolean = true
     ) {
-        hideOverlay()
+        hideOverlay(instant = true)
         this.currentPosition = position
         
         val density = context.resources.displayMetrics.density
@@ -61,20 +61,17 @@ class NativeOverlayManager(private val context: Context) {
                 adjustViewBounds = true
                 scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
                 
-                // Apply shape clipping for custom images
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
                     clipToOutline = true
                     background = android.graphics.drawable.GradientDrawable().apply {
                         when (shape) {
-                            "circle" -> {
-                                this.shape = android.graphics.drawable.GradientDrawable.OVAL
-                            }
+                            "circle" -> this.shape = android.graphics.drawable.GradientDrawable.OVAL
                             "square" -> {
                                 this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                                 cornerRadius = 0f
                             }
-                            else -> { // "rounded"
+                            else -> {
                                 this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                                 cornerRadius = borderRadius * density
                             }
@@ -92,7 +89,6 @@ class NativeOverlayManager(private val context: Context) {
                 orientation = android.widget.LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 
-                // Determine the effective corner radius based on shape
                 val effectiveRadius = when (shape) {
                     "circle" -> {
                         if (width != null && height != null) {
@@ -102,7 +98,7 @@ class NativeOverlayManager(private val context: Context) {
                         }
                     }
                     "square" -> 0f
-                    else -> borderRadius * density  // "rounded"
+                    else -> borderRadius * density
                 }
                 
                 background = android.graphics.drawable.GradientDrawable().apply {
@@ -124,12 +120,9 @@ class NativeOverlayManager(private val context: Context) {
                     (paddingBottom * density).toInt()
                 )
 
-                // Add Avatar if provided
                 if (avatarBytes != null) {
-                    android.util.Log.d("NativeOverlay", "Avatar bytes received: ${avatarBytes.size}")
                     val bitmap = android.graphics.BitmapFactory.decodeByteArray(avatarBytes, 0, avatarBytes.size)
                     if (bitmap != null) {
-                        android.util.Log.d("NativeOverlay", "Bitmap decoded successfully: ${bitmap.width}x${bitmap.height}")
                         val avatarView = android.widget.ImageView(context).apply {
                             setImageBitmap(bitmap)
                             val sizePx = (avatarSize * density).toInt()
@@ -148,14 +141,9 @@ class NativeOverlayManager(private val context: Context) {
                             }
                         }
                         addView(avatarView)
-                    } else {
-                        android.util.Log.e("NativeOverlay", "Failed to decode avatar bitmap")
                     }
-                } else {
-                    android.util.Log.d("NativeOverlay", "No avatar bytes received")
                 }
 
-                // Vertical container for text
                 val textContainer = android.widget.LinearLayout(context).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
                     layoutParams = android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
@@ -170,10 +158,8 @@ class NativeOverlayManager(private val context: Context) {
                         setTextColor(titleColor)
                         textSize = titleFontSize
                         setTypeface(null, android.graphics.Typeface.BOLD)
-                        
                         if (isTitleOnly && avatarBytes == null) {
                             gravity = Gravity.CENTER
-                            setPadding(0, 0, 0, 0)
                         } else {
                             setPadding(0, 0, 0, if (content.isNullOrEmpty()) 0 else (4 * density).toInt())
                         }
@@ -202,20 +188,17 @@ class NativeOverlayManager(private val context: Context) {
                         setTextColor(buttonTextColor)
                         textSize = buttonFontSize
                         isAllCaps = false
-                        
                         layoutParams = android.widget.LinearLayout.LayoutParams(
                             android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                             android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                         ).apply {
                             marginStart = (12 * density).toInt()
                         }
-                        
                         background = android.graphics.drawable.GradientDrawable().apply {
                             this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                             cornerRadius = (borderRadius / 2) * density
                             setColor(buttonBgColor)
                         }
-                        
                         setOnClickListener { 
                             eventSink?.success(mapOf("event" to "button_clicked"))
                             hideOverlay() 
@@ -273,33 +256,25 @@ class NativeOverlayManager(private val context: Context) {
                     MotionEvent.ACTION_MOVE -> {
                         val deltaX = event.rawX - initialTouchX
                         val deltaY = event.rawY - initialTouchY
-                        
                         if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
                             isMoving = true
                         }
-                        
                         layoutParams.x = initialX + deltaX.toInt()
                         layoutParams.y = initialY + deltaY.toInt()
-                        
                         try {
                             windowManager?.updateViewLayout(overlayView, layoutParams)
                         } catch (e: Exception) {
                             e.printStackTrace()
                         }
-                        
-                        // Check if hovering over dismiss area
                         val screenHeight = context.resources.displayMetrics.heightPixels
                         val isHovering = event.rawY > screenHeight - (150 * density)
                         updateDismissView(isHovering)
-                        
                         true
                     }
                     MotionEvent.ACTION_UP -> {
                         val screenHeight = context.resources.displayMetrics.heightPixels
                         val isHovering = event.rawY > screenHeight - (150 * density)
-                        
                         hideDismissView()
-                        
                         if (isHovering) {
                             eventSink?.success(mapOf("event" to "overlay_dismissed"))
                             hideOverlay()
@@ -328,7 +303,6 @@ class NativeOverlayManager(private val context: Context) {
         
         try {
             windowManager?.addView(view, layoutParams)
-
             view.animate()
                 .alpha(1f)
                 .translationY(0f)
@@ -340,10 +314,19 @@ class NativeOverlayManager(private val context: Context) {
         }
     }
     
-    fun hideOverlay() {
+    fun hideOverlay(instant: Boolean = false) {
         val view = overlayView ?: return
         overlayView = null
         
+        if (instant) {
+            try {
+                windowManager?.removeView(view)
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+            return
+        }
+
         val density = context.resources.displayMetrics.density
         val animOffset = 40f * density
         
@@ -359,14 +342,18 @@ class NativeOverlayManager(private val context: Context) {
             view.animate()
                 .alpha(0f)
                 .translationY(targetY)
-                .setDuration(300)
-                .withEndAction {
-                    try {
-                        windowManager?.removeView(view)
-                    } catch (e: Exception) {
-                        // View might already be gone
+                .setDuration(250)
+                .setInterpolator(android.view.animation.AccelerateInterpolator())
+                .setListener(object : android.animation.AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: android.animation.Animator) {
+                        try {
+                            view.visibility = android.view.View.GONE
+                            windowManager?.removeView(view)
+                        } catch (e: Exception) {
+                            // View might already be gone
+                        }
                     }
-                }
+                })
                 .start()
         } catch (e: Exception) {
             e.printStackTrace()

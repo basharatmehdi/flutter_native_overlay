@@ -92,8 +92,9 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val titleFontSize = call.argument<Double>("titleFontSize")?.toFloat() ?: 18f
                 val contentFontSize = call.argument<Double>("contentFontSize")?.toFloat() ?: 14f
                 val buttonFontSize = call.argument<Double>("buttonFontSize")?.toFloat() ?: 14f
-                val avatarSize = call.argument<Double>("avatarSize")?.toFloat() ?: 48f
-                val avatarBorderRadius = call.argument<Double>("avatarBorderRadius")?.toFloat() ?: 24f
+                 val avatarBytes = call.argument<ByteArray>("avatarBytes")
+                 val avatarSize = call.argument<Double>("avatarSize")?.toFloat() ?: 48f
+                 val avatarBorderRadius = call.argument<Double>("avatarBorderRadius")?.toFloat() ?: 24f
                 val paddingLeft = call.argument<Double>("paddingLeft")?.toFloat() ?: 16f
                 val paddingTop = call.argument<Double>("paddingTop")?.toFloat() ?: 16f
                 val paddingRight = call.argument<Double>("paddingRight")?.toFloat() ?: 16f
