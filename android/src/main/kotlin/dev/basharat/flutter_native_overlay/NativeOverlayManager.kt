@@ -40,6 +40,9 @@ class NativeOverlayManager(private val context: Context) {
         titleFontSize: Float = 18f,
         contentFontSize: Float = 14f,
         buttonFontSize: Float = 14f,
+        avatarBytes: ByteArray? = null,
+        avatarSize: Float = 48f,
+        avatarBorderRadius: Float = 24f,
         isDraggable: Boolean = true
     ) {
         hideOverlay()
@@ -82,18 +85,12 @@ class NativeOverlayManager(private val context: Context) {
             }
         } else {
             android.widget.LinearLayout(context).apply {
-                orientation = android.widget.LinearLayout.VERTICAL
-                
-                // Center content if only title is provided
-                val isTitleOnly = content.isNullOrEmpty() && !showButton
-                if (isTitleOnly) {
-                    gravity = Gravity.CENTER
-                }
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
                 
                 // Determine the effective corner radius based on shape
                 val effectiveRadius = when (shape) {
                     "circle" -> {
-                        // If dimensions are fixed, we can use exact radius
                         if (width != null && height != null) {
                             (Math.min(width, height) / 2f) * density
                         } else {
@@ -108,11 +105,9 @@ class NativeOverlayManager(private val context: Context) {
                     this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                     cornerRadius = effectiveRadius
                     setColor(backgroundColor)
-                    // Subtle stroke
                     setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
                 }
                 
-                // Use ViewOutlineProvider for proper clipping (especially for circle)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
                     clipToOutline = true
@@ -120,35 +115,78 @@ class NativeOverlayManager(private val context: Context) {
                 
                 val padding = (16 * density).toInt()
                 setPadding(padding, padding, padding, padding)
-                
-                val titleView = TextView(context).apply {
-                    text = title ?: ""
-                    setTextColor(titleColor)
-                    textSize = titleFontSize
-                    setTypeface(null, android.graphics.Typeface.BOLD)
-                    
-                    if (isTitleOnly) {
-                        gravity = Gravity.CENTER
-                        setPadding(0, 0, 0, 0)
+
+                // Add Avatar if provided
+                if (avatarBytes != null) {
+                    android.util.Log.d("NativeOverlay", "Avatar bytes received: ${avatarBytes.size}")
+                    val bitmap = android.graphics.BitmapFactory.decodeByteArray(avatarBytes, 0, avatarBytes.size)
+                    if (bitmap != null) {
+                        android.util.Log.d("NativeOverlay", "Bitmap decoded successfully: ${bitmap.width}x${bitmap.height}")
+                        val avatarView = android.widget.ImageView(context).apply {
+                            setImageBitmap(bitmap)
+                            val sizePx = (avatarSize * density).toInt()
+                            layoutParams = android.widget.LinearLayout.LayoutParams(sizePx, sizePx).apply {
+                                marginEnd = (12 * density).toInt()
+                            }
+                            scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
+                            
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                                outlineProvider = object : android.view.ViewOutlineProvider() {
+                                    override fun getOutline(view: android.view.View, outline: android.graphics.Outline) {
+                                        outline.setRoundRect(0, 0, view.width, view.height, avatarBorderRadius * density)
+                                    }
+                                }
+                                clipToOutline = true
+                            }
+                        }
+                        addView(avatarView)
                     } else {
-                        setPadding(0, 0, 0, (8 * density).toInt())
+                        android.util.Log.e("NativeOverlay", "Failed to decode avatar bitmap")
                     }
-                }
-                
-                val contentView = TextView(context).apply {
-                    if (!content.isNullOrEmpty()) {
-                        text = content
-                        setTextColor(textColor)
-                        textSize = contentFontSize
-                        setPadding(0, 0, 0, if (showButton) (16 * density).toInt() else 0)
-                        visibility = android.view.View.VISIBLE
-                    } else {
-                        visibility = android.view.View.GONE
-                    }
+                } else {
+                    android.util.Log.d("NativeOverlay", "No avatar bytes received")
                 }
 
-                addView(titleView)
-                addView(contentView)
+                // Vertical container for text
+                val textContainer = android.widget.LinearLayout(context).apply {
+                    orientation = android.widget.LinearLayout.VERTICAL
+                    layoutParams = android.widget.LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                    
+                    val isTitleOnly = content.isNullOrEmpty() && !showButton
+                    if (isTitleOnly && avatarBytes == null) {
+                        gravity = Gravity.CENTER
+                    }
+                    
+                    val titleView = TextView(context).apply {
+                        text = title ?: ""
+                        setTextColor(titleColor)
+                        textSize = titleFontSize
+                        setTypeface(null, android.graphics.Typeface.BOLD)
+                        
+                        if (isTitleOnly && avatarBytes == null) {
+                            gravity = Gravity.CENTER
+                            setPadding(0, 0, 0, 0)
+                        } else {
+                            setPadding(0, 0, 0, if (content.isNullOrEmpty()) 0 else (4 * density).toInt())
+                        }
+                    }
+                    
+                    val contentView = TextView(context).apply {
+                        if (!content.isNullOrEmpty()) {
+                            text = content
+                            setTextColor(textColor)
+                            textSize = contentFontSize
+                            visibility = android.view.View.VISIBLE
+                        } else {
+                            visibility = android.view.View.GONE
+                        }
+                    }
+
+                    addView(titleView)
+                    addView(contentView)
+                }
+                
+                addView(textContainer)
                 
                 if (showButton) {
                     val closeButton = android.widget.Button(context).apply {
@@ -156,6 +194,13 @@ class NativeOverlayManager(private val context: Context) {
                         setTextColor(buttonTextColor)
                         textSize = buttonFontSize
                         isAllCaps = false
+                        
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                            android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                        ).apply {
+                            marginStart = (12 * density).toInt()
+                        }
                         
                         background = android.graphics.drawable.GradientDrawable().apply {
                             this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE

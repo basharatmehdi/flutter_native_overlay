@@ -79,6 +79,12 @@ class NativeOverlayStyle {
   /// The font size of the button text. Defaults to 14.0.
   final double buttonFontSize;
 
+  /// The size of the avatar/image if provided. Defaults to 48.0.
+  final double avatarSize;
+
+  /// The corner radius of the avatar image. Defaults to 24.0 (circular).
+  final double avatarBorderRadius;
+
   const NativeOverlayStyle({
     this.backgroundColor = const Color(0xFF121212),
     this.titleColor = const Color(0xFFFFFFFF),
@@ -97,6 +103,8 @@ class NativeOverlayStyle {
     this.titleFontSize = 18.0,
     this.contentFontSize = 14.0,
     this.buttonFontSize = 14.0,
+    this.avatarSize = 48.0,
+    this.avatarBorderRadius = 24.0,
   });
 
   /// Converts the style to a map for the MethodChannel.
@@ -117,6 +125,8 @@ class NativeOverlayStyle {
       'titleFontSize': titleFontSize,
       'contentFontSize': contentFontSize,
       'buttonFontSize': buttonFontSize,
+      'avatarSize': avatarSize,
+      'avatarBorderRadius': avatarBorderRadius,
       if (width != null) 'width': width,
       if (height != null) 'height': height,
     };

@@ -32,6 +32,7 @@ class FlutterNativeOverlay {
     String? content,
     NativeOverlayStyle? style,
     Uint8List? customImageBytes,
+    Uint8List? avatarBytes,
     bool isDraggable = true,
   }) {
     return FlutterNativeOverlayPlatform.instance.showOverlay(
@@ -39,6 +40,7 @@ class FlutterNativeOverlay {
       content: content,
       style: style,
       customImageBytes: customImageBytes,
+      avatarBytes: avatarBytes,
       isDraggable: isDraggable,
     );
   }

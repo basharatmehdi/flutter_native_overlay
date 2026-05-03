@@ -37,6 +37,7 @@ class MethodChannelFlutterNativeOverlay extends FlutterNativeOverlayPlatform {
     String? content,
     NativeOverlayStyle? style,
     dynamic customImageBytes,
+    dynamic avatarBytes,
     bool isDraggable = true,
   }) async {
     final Map<String, dynamic> arguments = {
@@ -47,6 +48,11 @@ class MethodChannelFlutterNativeOverlay extends FlutterNativeOverlayPlatform {
     
     if (customImageBytes != null) {
       arguments['customImageBytes'] = customImageBytes;
+    }
+
+    if (avatarBytes != null) {
+      debugPrint('Sending avatarBytes to native: ${avatarBytes.length} bytes');
+      arguments['avatarBytes'] = avatarBytes;
     }
     
     if (style != null) {

@@ -7,7 +7,6 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 class MockFlutterNativeOverlayPlatform
     with MockPlatformInterfaceMixin
     implements FlutterNativeOverlayPlatform {
-
   @override
   Future<bool> checkOverlayPermission() => Future.value(true);
 
@@ -16,10 +15,11 @@ class MockFlutterNativeOverlayPlatform
 
   @override
   Future<bool> showOverlay({
-    String? title, 
+    String? title,
     String? content,
     NativeOverlayStyle? style,
     dynamic customImageBytes,
+    dynamic avatarBytes,
     bool isDraggable = true,
   }) => Future.value(true);
 
@@ -30,10 +30,14 @@ class MockFlutterNativeOverlayPlatform
   Future<bool> hideOverlay() => Future.value(true);
 
   @override
-  Future<bool> startLiveActivity({required String title, required String content}) => Future.value(true);
+  Future<bool> startLiveActivity({
+    required String title,
+    required String content,
+  }) => Future.value(true);
 
   @override
-  Future<bool> updateLiveActivity({required String content}) => Future.value(true);
+  Future<bool> updateLiveActivity({required String content}) =>
+      Future.value(true);
 
   @override
   Future<bool> endLiveActivity() => Future.value(true);
@@ -43,7 +47,8 @@ class MockFlutterNativeOverlayPlatform
 }
 
 void main() {
-  final FlutterNativeOverlayPlatform initialPlatform = FlutterNativeOverlayPlatform.instance;
+  final FlutterNativeOverlayPlatform initialPlatform =
+      FlutterNativeOverlayPlatform.instance;
 
   test('$MethodChannelFlutterNativeOverlay is the default instance', () {
     expect(initialPlatform, isInstanceOf<MethodChannelFlutterNativeOverlay>());
@@ -51,7 +56,8 @@ void main() {
 
   test('checkOverlayPermission', () async {
     FlutterNativeOverlay flutterNativeOverlayPlugin = FlutterNativeOverlay();
-    MockFlutterNativeOverlayPlatform fakePlatform = MockFlutterNativeOverlayPlatform();
+    MockFlutterNativeOverlayPlatform fakePlatform =
+        MockFlutterNativeOverlayPlatform();
     FlutterNativeOverlayPlatform.instance = fakePlatform;
 
     expect(await flutterNativeOverlayPlugin.checkOverlayPermission(), true);
