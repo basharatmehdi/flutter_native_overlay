@@ -84,11 +84,22 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val position = call.argument<String>("position") ?: "top"
                 val xOffset = call.argument<Int>("xOffset") ?: 0
                 val yOffset = call.argument<Int>("yOffset") ?: 100
+                val isDraggable = call.argument<Boolean>("isDraggable") ?: true
                 
                 overlayManager?.showOverlay(
-                    title, content, buttonText, backgroundColor, 
-                    titleColor, textColor, buttonBackgroundColor, 
-                    buttonTextColor, borderRadius, position, xOffset, yOffset
+                    title, 
+                    content, 
+                    buttonText, 
+                    backgroundColor, 
+                    titleColor, 
+                    textColor, 
+                    buttonBackgroundColor, 
+                    buttonTextColor, 
+                    borderRadius, 
+                    position, 
+                    xOffset, 
+                    yOffset, 
+                    isDraggable
                 )
                 result.success(true)
             }

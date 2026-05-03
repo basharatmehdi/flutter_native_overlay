@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.PixelFormat
 import android.os.Build
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.widget.TextView
@@ -17,10 +18,19 @@ class NativeOverlayManager(private val context: Context) {
     var eventSink: EventChannel.EventSink? = null
 
     fun showOverlay(
-        title: String, content: String, buttonText: String, 
-        backgroundColor: Int, titleColor: Int, textColor: Int, 
-        buttonBgColor: Int, buttonTextColor: Int, borderRadius: Float,
-        position: String, xOffset: Int, yOffset: Int
+        title: String,
+        content: String,
+        buttonText: String,
+        backgroundColor: Int,
+        titleColor: Int,
+        textColor: Int,
+        buttonBgColor: Int,
+        buttonTextColor: Int,
+        borderRadius: Float,
+        position: String,
+        xOffset: Int,
+        yOffset: Int,
+        isDraggable: Boolean = true
     ) {
         hideOverlay()
         
@@ -77,10 +87,6 @@ class NativeOverlayManager(private val context: Context) {
             addView(titleView)
             addView(contentView)
             addView(closeButton)
-            
-            setOnClickListener {
-                eventSink?.success(mapOf("event" to "overlay_clicked"))
-            }
         }
         
         overlayView = view
@@ -104,6 +110,57 @@ class NativeOverlayManager(private val context: Context) {
             }
             x = (xOffset * density).toInt()
             y = (yOffset * density).toInt()
+        }
+        
+        if (isDraggable) {
+            var initialX = 0
+            var initialY = 0
+            var initialTouchX = 0f
+            var initialTouchY = 0f
+            var isMoving = false
+            
+            view.setOnTouchListener { v, event ->
+                when (event.action) {
+                    MotionEvent.ACTION_DOWN -> {
+                        initialX = layoutParams.x
+                        initialY = layoutParams.y
+                        initialTouchX = event.rawX
+                        initialTouchY = event.rawY
+                        isMoving = false
+                        true
+                    }
+                    MotionEvent.ACTION_MOVE -> {
+                        val deltaX = event.rawX - initialTouchX
+                        val deltaY = event.rawY - initialTouchY
+                        
+                        if (Math.abs(deltaX) > 10 || Math.abs(deltaY) > 10) {
+                            isMoving = true
+                        }
+                        
+                        layoutParams.x = initialX + deltaX.toInt()
+                        layoutParams.y = initialY + deltaY.toInt()
+                        
+                        try {
+                            windowManager?.updateViewLayout(overlayView, layoutParams)
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                        }
+                        true
+                    }
+                    MotionEvent.ACTION_UP -> {
+                        if (!isMoving) {
+                            v.performClick()
+                            eventSink?.success(mapOf("event" to "overlay_clicked"))
+                        }
+                        true
+                    }
+                    else -> false
+                }
+            }
+        } else {
+            view.setOnClickListener {
+                eventSink?.success(mapOf("event" to "overlay_clicked"))
+            }
         }
         
         try {

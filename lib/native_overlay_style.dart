@@ -15,33 +15,36 @@ enum OverlayPosition {
 class NativeOverlayStyle {
   /// The background color of the overlay card.
   final Color backgroundColor;
-  
+
   /// The color of the title text.
   final Color titleColor;
-  
+
   /// The color of the main content text.
   final Color textColor;
-  
+
   /// The background color of the action button.
   final Color buttonBackgroundColor;
-  
+
   /// The text color of the action button.
   final Color buttonTextColor;
-  
+
   /// The corner radius of the overlay card and button.
   final double borderRadius;
-  
+
   /// The text to display on the action button.
   final String buttonText;
-  
+
   /// The gravity/position of the overlay on the screen.
   final OverlayPosition position;
-  
+
   /// The horizontal offset from the defined position.
   final int xOffset;
-  
+
   /// The vertical offset from the defined position.
   final int yOffset;
+
+  /// Whether the overlay can be dragged by the user.
+  final bool isDraggable;
 
   const NativeOverlayStyle({
     this.backgroundColor = const Color(0xFF121212),
@@ -54,21 +57,23 @@ class NativeOverlayStyle {
     this.position = OverlayPosition.top,
     this.xOffset = 0,
     this.yOffset = 100,
+    this.isDraggable = true,
   });
 
   /// Converts the style to a map for the MethodChannel.
   Map<String, dynamic> toMap() {
     return {
-      'backgroundColor': backgroundColor.value,
-      'titleColor': titleColor.value,
-      'textColor': textColor.value,
-      'buttonBackgroundColor': buttonBackgroundColor.value,
-      'buttonTextColor': buttonTextColor.value,
+      'backgroundColor': backgroundColor.toARGB32(),
+      'titleColor': titleColor.toARGB32(),
+      'textColor': textColor.toARGB32(),
+      'buttonBackgroundColor': buttonBackgroundColor.toARGB32(),
+      'buttonTextColor': buttonTextColor.toARGB32(),
       'borderRadius': borderRadius,
       'buttonText': buttonText,
       'position': position.name,
       'xOffset': xOffset,
       'yOffset': yOffset,
+      'isDraggable': isDraggable,
     };
   }
 }

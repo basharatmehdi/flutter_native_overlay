@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_native_overlay/flutter_native_overlay.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const MyApp());
 }
 
@@ -137,7 +139,7 @@ class _MyAppState extends State<MyApp> {
                               buttonBackgroundColor: Colors.tealAccent,
                               buttonTextColor: Colors.black,
                               borderRadius: 24.0,
-                              position: OverlayPosition.bottomRight,
+                              isDraggable: true,
                             ),
                           );
                         },
