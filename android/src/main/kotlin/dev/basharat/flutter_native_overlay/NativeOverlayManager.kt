@@ -36,6 +36,9 @@ class NativeOverlayManager(private val context: Context) {
         shape: String = "rounded",
         width: Float? = null,
         height: Float? = null,
+        titleFontSize: Float = 18f,
+        contentFontSize: Float = 14f,
+        buttonFontSize: Float = 14f,
         isDraggable: Boolean = true
     ) {
         hideOverlay()
@@ -48,15 +51,30 @@ class NativeOverlayManager(private val context: Context) {
                 setImageBitmap(bitmap)
                 adjustViewBounds = true
                 scaleType = android.widget.ImageView.ScaleType.CENTER_CROP
-                if (shape == "circle" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                
+                // Apply shape clipping for custom images
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
                     clipToOutline = true
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        this.shape = android.graphics.drawable.GradientDrawable.OVAL
+                        when (shape) {
+                            "circle" -> {
+                                this.shape = android.graphics.drawable.GradientDrawable.OVAL
+                            }
+                            "square" -> {
+                                this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                                cornerRadius = 0f
+                            }
+                            else -> { // "rounded"
+                                this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                                cornerRadius = borderRadius * density
+                            }
+                        }
                         setColor(android.graphics.Color.TRANSPARENT)
                     }
                 }
-                setOnClickListener {
+                
+                setOnClickListener { 
                     eventSink?.success(mapOf("event" to "overlay_clicked"))
                 }
             }
@@ -64,9 +82,22 @@ class NativeOverlayManager(private val context: Context) {
             android.widget.LinearLayout(context).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
                 
+                // Center content if only title is provided
+                val isTitleOnly = content.isNullOrEmpty() && !showButton
+                if (isTitleOnly) {
+                    gravity = Gravity.CENTER
+                }
+                
                 // Determine the effective corner radius based on shape
                 val effectiveRadius = when (shape) {
-                    "circle" -> 9999f * density  // large enough to always be circular
+                    "circle" -> {
+                        // If dimensions are fixed, we can use exact radius
+                        if (width != null && height != null) {
+                            (Math.min(width, height) / 2f) * density
+                        } else {
+                            9999f * density
+                        }
+                    }
                     "square" -> 0f
                     else -> borderRadius * density  // "rounded"
                 }
@@ -75,11 +106,12 @@ class NativeOverlayManager(private val context: Context) {
                     this.shape = android.graphics.drawable.GradientDrawable.RECTANGLE
                     cornerRadius = effectiveRadius
                     setColor(backgroundColor)
+                    // Subtle stroke
                     setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
                 }
                 
-                // Clip to shape for hardware-accelerated circle rendering
-                if (shape == "circle" && Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                // Use ViewOutlineProvider for proper clipping (especially for circle)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
                     outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
                     clipToOutline = true
                 }
@@ -90,16 +122,27 @@ class NativeOverlayManager(private val context: Context) {
                 val titleView = TextView(context).apply {
                     text = title ?: ""
                     setTextColor(titleColor)
-                    textSize = 18f
+                    textSize = titleFontSize
                     setTypeface(null, android.graphics.Typeface.BOLD)
-                    setPadding(0, 0, 0, (8 * density).toInt())
+                    
+                    if (isTitleOnly) {
+                        gravity = Gravity.CENTER
+                        setPadding(0, 0, 0, 0)
+                    } else {
+                        setPadding(0, 0, 0, (8 * density).toInt())
+                    }
                 }
                 
                 val contentView = TextView(context).apply {
-                    text = content ?: ""
-                    setTextColor(textColor)
-                    textSize = 14f
-                    setPadding(0, 0, 0, (16 * density).toInt())
+                    if (!content.isNullOrEmpty()) {
+                        text = content
+                        setTextColor(textColor)
+                        textSize = contentFontSize
+                        setPadding(0, 0, 0, if (showButton) (16 * density).toInt() else 0)
+                        visibility = android.view.View.VISIBLE
+                    } else {
+                        visibility = android.view.View.GONE
+                    }
                 }
 
                 addView(titleView)
@@ -109,6 +152,7 @@ class NativeOverlayManager(private val context: Context) {
                     val closeButton = android.widget.Button(context).apply {
                         text = buttonText
                         setTextColor(buttonTextColor)
+                        textSize = buttonFontSize
                         isAllCaps = false
                         
                         background = android.graphics.drawable.GradientDrawable().apply {

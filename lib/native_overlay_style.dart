@@ -70,6 +70,15 @@ class NativeOverlayStyle {
   /// If null, the overlay sizes itself to its content (WRAP_CONTENT).
   final double? height;
 
+  /// The font size of the title text. Defaults to 18.0.
+  final double titleFontSize;
+
+  /// The font size of the content text. Defaults to 14.0.
+  final double contentFontSize;
+
+  /// The font size of the button text. Defaults to 14.0.
+  final double buttonFontSize;
+
   const NativeOverlayStyle({
     this.backgroundColor = const Color(0xFF121212),
     this.titleColor = const Color(0xFFFFFFFF),
@@ -85,6 +94,9 @@ class NativeOverlayStyle {
     this.shape = OverlayShape.rounded,
     this.width,
     this.height,
+    this.titleFontSize = 18.0,
+    this.contentFontSize = 14.0,
+    this.buttonFontSize = 14.0,
   });
 
   /// Converts the style to a map for the MethodChannel.
@@ -102,6 +114,9 @@ class NativeOverlayStyle {
       'xOffset': xOffset,
       'yOffset': yOffset,
       'shape': shape.name,
+      'titleFontSize': titleFontSize,
+      'contentFontSize': contentFontSize,
+      'buttonFontSize': buttonFontSize,
       if (width != null) 'width': width,
       if (height != null) 'height': height,
     };

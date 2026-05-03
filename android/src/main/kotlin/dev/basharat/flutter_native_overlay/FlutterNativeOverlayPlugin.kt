@@ -89,6 +89,9 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val shape = call.argument<String>("shape") ?: "rounded"
                 val width = call.argument<Double>("width")?.toFloat()
                 val height = call.argument<Double>("height")?.toFloat()
+                val titleFontSize = call.argument<Double>("titleFontSize")?.toFloat() ?: 18f
+                val contentFontSize = call.argument<Double>("contentFontSize")?.toFloat() ?: 14f
+                val buttonFontSize = call.argument<Double>("buttonFontSize")?.toFloat() ?: 14f
                 val isDraggable = call.argument<Boolean>("isDraggable") ?: true
                 
                 overlayManager?.showOverlay(
@@ -109,6 +112,9 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                     shape,
                     width,
                     height,
+                    titleFontSize,
+                    contentFontSize,
+                    buttonFontSize,
                     isDraggable
                 )
                 result.success(true)
