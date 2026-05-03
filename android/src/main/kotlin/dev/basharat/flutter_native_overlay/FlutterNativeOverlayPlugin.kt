@@ -16,24 +16,31 @@ import androidx.core.view.WindowInsetsCompat
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.embedding.engine.plugins.activity.ActivityAware
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.MethodChannel.MethodCallHandler
 import io.flutter.plugin.common.MethodChannel.Result
 
 /** FlutterNativeOverlayPlugin */
-class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAware {
+class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAware, EventChannel.StreamHandler {
     private lateinit var channel: MethodChannel
+    private lateinit var eventChannel: EventChannel
     private var context: Context? = null
     private var activity: Activity? = null
     
-    private var windowManager: WindowManager? = null
-    private var overlayView: View? = null
+    private var overlayManager: NativeOverlayManager? = null
 
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         context = flutterPluginBinding.applicationContext
+        
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, "flutter_native_overlay")
         channel.setMethodCallHandler(this)
+        
+        eventChannel = EventChannel(flutterPluginBinding.binaryMessenger, "flutter_native_overlay_events")
+        eventChannel.setStreamHandler(this)
+        
+        overlayManager = NativeOverlayManager(context!!)
     }
 
     override fun onMethodCall(call: MethodCall, result: Result) {
@@ -78,7 +85,7 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val xOffset = call.argument<Int>("xOffset") ?: 0
                 val yOffset = call.argument<Int>("yOffset") ?: 100
                 
-                showNativeOverlay(
+                overlayManager?.showOverlay(
                     title, content, buttonText, backgroundColor, 
                     titleColor, textColor, buttonBackgroundColor, 
                     buttonTextColor, borderRadius, position, xOffset, yOffset
@@ -86,7 +93,7 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 result.success(true)
             }
             "hideOverlay" -> {
-                hideNativeOverlay()
+                overlayManager?.hideOverlay()
                 result.success(true)
             }
             "getNativePadding" -> {
@@ -114,113 +121,19 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
             }
         }
     }
-    
-    private fun showNativeOverlay(
-        title: String, content: String, buttonText: String, 
-        backgroundColor: Int, titleColor: Int, textColor: Int, 
-        buttonBgColor: Int, buttonTextColor: Int, borderRadius: Float,
-        position: String, xOffset: Int, yOffset: Int
-    ) {
-        if (context == null) return
-        
-        hideNativeOverlay()
-        
-        windowManager = context?.getSystemService(Context.WINDOW_SERVICE) as WindowManager?
-        val density = context?.resources?.displayMetrics?.density ?: 1f
-        
-        val view = android.widget.LinearLayout(context).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            
-            // Apply Rounded Corners and Background Color
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = borderRadius * density
-                setColor(backgroundColor)
-                // Add a subtle border
-                setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
-            }
-            
-            val padding = (16 * density).toInt()
-            setPadding(padding, padding, padding, padding)
-            
-            val titleView = TextView(context).apply {
-                text = title
-                setTextColor(titleColor)
-                textSize = 18f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(0, 0, 0, (8 * density).toInt())
-            }
-            
-            val contentView = TextView(context).apply {
-                text = content
-                setTextColor(textColor)
-                textSize = 14f
-                setPadding(0, 0, 0, (16 * density).toInt())
-            }
-            
-            val closeButton = android.widget.Button(context).apply {
-                text = buttonText
-                setTextColor(buttonTextColor)
-                isAllCaps = false
-                
-                // Style the button
-                background = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = (borderRadius / 2) * density
-                    setColor(buttonBgColor)
-                }
-                
-                setOnClickListener { hideNativeOverlay() }
-            }
-            
-            addView(titleView)
-            addView(contentView)
-            addView(closeButton)
-        }
-        
-        overlayView = view
-        
-        val layoutParams = WindowManager.LayoutParams(
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY else WindowManager.LayoutParams.TYPE_PHONE,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
-            PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = when (position) {
-                "center" -> Gravity.CENTER
-                "bottom" -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-                "topLeft" -> Gravity.TOP or Gravity.START
-                "topRight" -> Gravity.TOP or Gravity.END
-                "bottomLeft" -> Gravity.BOTTOM or Gravity.START
-                "bottomRight" -> Gravity.BOTTOM or Gravity.END
-                "top" -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
-                else -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            }
-            x = (xOffset * density).toInt()
-            y = (yOffset * density).toInt()
-        }
-        
-        try {
-            windowManager?.addView(overlayView, layoutParams)
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+
+    // --- EventChannel.StreamHandler Implementation ---
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+        overlayManager?.eventSink = events
     }
-    
-    private fun hideNativeOverlay() {
-        try {
-            if (overlayView != null) {
-                windowManager?.removeView(overlayView)
-                overlayView = null
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
+
+    override fun onCancel(arguments: Any?) {
+        overlayManager?.eventSink = null
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel.setMethodCallHandler(null)
+        eventChannel.setStreamHandler(null)
         context = null
     }
 

@@ -20,17 +20,32 @@ class _MyAppState extends State<MyApp> {
   bool _hasOverlayPermission = false;
   Map<String, double> _nativePadding = {};
 
+  StreamSubscription<Map<String, dynamic>>? _overlayEventSubscription;
+
   @override
   void initState() {
     super.initState();
     _checkPermissions();
     _getNativePadding();
+
+    _overlayEventSubscription = _flutterNativeOverlayPlugin.overlayEvents
+        .listen((event) {
+          debugPrint('Received overlay event: $event');
+          // Using a global key or just print if scaffold isn't available easily
+        });
+  }
+
+  @override
+  void dispose() {
+    _overlayEventSubscription?.cancel();
+    super.dispose();
   }
 
   Future<void> _checkPermissions() async {
     bool hasPermission = false;
     try {
-      hasPermission = await _flutterNativeOverlayPlugin.checkOverlayPermission();
+      hasPermission = await _flutterNativeOverlayPlugin
+          .checkOverlayPermission();
     } on PlatformException {
       hasPermission = false;
     }
@@ -39,7 +54,7 @@ class _MyAppState extends State<MyApp> {
       _hasOverlayPermission = hasPermission;
     });
   }
-  
+
   Future<void> _requestPermissions() async {
     await _flutterNativeOverlayPlugin.requestOverlayPermission();
     // After returning from settings, check again
@@ -86,7 +101,7 @@ class _MyAppState extends State<MyApp> {
                 Icons.padding,
               ),
               const SizedBox(height: 24),
-              
+
               _buildSectionHeader('Android System Overlay'),
               _buildInfoCard(
                 'Permission: ${_hasOverlayPermission ? "Granted" : "Denied"}',
@@ -111,8 +126,9 @@ class _MyAppState extends State<MyApp> {
                       child: ElevatedButton.icon(
                         onPressed: () {
                           _flutterNativeOverlayPlugin.showOverlay(
-                            title: 'Pharmacy Alert', 
-                            content: 'Incoming Call: John Doe\nPrevious Purchase: Paracetamol',
+                            title: 'Pharmacy Alert',
+                            content:
+                                'Incoming Call: John Doe\nPrevious Purchase: Paracetamol',
                             style: NativeOverlayStyle(
                               buttonText: 'Acknowledge',
                               backgroundColor: Colors.deepPurple,
@@ -121,6 +137,7 @@ class _MyAppState extends State<MyApp> {
                               buttonBackgroundColor: Colors.tealAccent,
                               buttonTextColor: Colors.black,
                               borderRadius: 24.0,
+                              position: OverlayPosition.bottomRight,
                             ),
                           );
                         },
@@ -149,13 +166,13 @@ class _MyAppState extends State<MyApp> {
                   ],
                 ),
               ],
-              
+
               const SizedBox(height: 32),
               _buildSectionHeader('iOS Live Activity / Dynamic Island'),
               ElevatedButton.icon(
                 onPressed: () {
                   _flutterNativeOverlayPlugin.startLiveActivity(
-                    title: 'Delivery Status', 
+                    title: 'Delivery Status',
                     content: 'Arriving in 5 mins',
                   );
                 },

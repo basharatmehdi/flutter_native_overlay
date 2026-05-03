@@ -1,15 +1,17 @@
 import Flutter
 import UIKit
-// Note: ActivityKit requires iOS 16.1+ and needs to be handled carefully in cross-platform plugins
-#if canImport(ActivityKit)
-import ActivityKit
-#endif
 
 public class FlutterNativeOverlayPlugin: NSObject, FlutterPlugin {
+  private let liveActivityManager = LiveActivityManager()
+  private let eventHandler = OverlayEventHandler()
+
   public static func register(with registrar: FlutterPluginRegistrar) {
     let channel = FlutterMethodChannel(name: "flutter_native_overlay", binaryMessenger: registrar.messenger())
+    let eventChannel = FlutterEventChannel(name: "flutter_native_overlay_events", binaryMessenger: registrar.messenger())
+    
     let instance = FlutterNativeOverlayPlugin()
     registrar.addMethodCallDelegate(instance, channel: channel)
+    eventChannel.setStreamHandler(instance.eventHandler)
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
@@ -30,31 +32,16 @@ public class FlutterNativeOverlayPlugin: NSObject, FlutterPlugin {
       ])
       
     case "startLiveActivity":
-      if #available(iOS 16.1, *) {
-          // Full ActivityKit integration requires an App Extension in the iOS project.
-          // This serves as the communication bridge.
-          print("Live Activity requested: \(String(describing: call.arguments))")
-          result(true)
-      } else {
-          result(FlutterError(code: "UNSUPPORTED", message: "Live Activities require iOS 16.1+", details: nil))
-      }
+      liveActivityManager.startLiveActivity(arguments: call.arguments, result: result)
       
     case "updateLiveActivity":
-      if #available(iOS 16.1, *) {
-          result(true)
-      } else {
-          result(false)
-      }
+      liveActivityManager.updateLiveActivity(arguments: call.arguments, result: result)
       
     case "endLiveActivity":
-      if #available(iOS 16.1, *) {
-          result(true)
-      } else {
-          result(false)
-      }
+      liveActivityManager.endLiveActivity(arguments: call.arguments, result: result)
       
     case "checkOverlayPermission", "requestOverlayPermission", "showOverlay", "hideOverlay":
-      // Android only features, gracefully ignoring or could return false/error
+      // Android only features, gracefully ignoring
       result(false)
 
     default:

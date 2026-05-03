@@ -22,6 +22,9 @@ class MockFlutterNativeOverlayPlatform
   }) => Future.value(true);
 
   @override
+  Stream<Map<String, dynamic>> get overlayEvents => const Stream.empty();
+
+  @override
   Future<bool> hideOverlay() => Future.value(true);
 
   @override

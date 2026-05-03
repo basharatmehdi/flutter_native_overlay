@@ -40,6 +40,11 @@ abstract class FlutterNativeOverlayPlatform extends PlatformInterface {
     throw UnimplementedError('showOverlay() has not been implemented.');
   }
 
+  /// A stream of events from the native overlay (e.g. button clicks).
+  Stream<Map<String, dynamic>> get overlayEvents {
+    throw UnimplementedError('overlayEvents has not been implemented.');
+  }
+
   Future<bool> hideOverlay() {
     throw UnimplementedError('hideOverlay() has not been implemented.');
   }

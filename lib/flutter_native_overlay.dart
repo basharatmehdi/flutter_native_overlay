@@ -27,6 +27,11 @@ class FlutterNativeOverlay {
     );
   }
 
+  /// Listen to events from the native overlay (e.g., button clicks)
+  Stream<Map<String, dynamic>> get overlayEvents {
+    return FlutterNativeOverlayPlatform.instance.overlayEvents;
+  }
+
   /// Hide the system overlay (Android only)
   Future<bool> hideOverlay() {
     return FlutterNativeOverlayPlatform.instance.hideOverlay();

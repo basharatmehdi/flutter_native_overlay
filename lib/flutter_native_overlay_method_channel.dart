@@ -9,6 +9,15 @@ class MethodChannelFlutterNativeOverlay extends FlutterNativeOverlayPlatform {
   /// The method channel used to interact with the native platform.
   @visibleForTesting
   final methodChannel = const MethodChannel('flutter_native_overlay');
+  
+  /// The event channel used to receive events from the native overlay.
+  @visibleForTesting
+  final eventChannel = const EventChannel('flutter_native_overlay_events');
+
+  @override
+  Stream<Map<String, dynamic>> get overlayEvents {
+    return eventChannel.receiveBroadcastStream().map((dynamic event) => Map<String, dynamic>.from(event));
+  }
 
   @override
   Future<bool> checkOverlayPermission() async {
