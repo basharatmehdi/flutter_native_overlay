@@ -1,5 +1,16 @@
 import 'package:flutter/painting.dart';
 
+/// The position of the overlay on the screen.
+enum OverlayPosition {
+  center,
+  top,
+  bottom,
+  topLeft,
+  topRight,
+  bottomLeft,
+  bottomRight,
+}
+
 /// Defines the visual styling for the native overlay.
 class NativeOverlayStyle {
   /// The background color of the overlay card.
@@ -22,6 +33,15 @@ class NativeOverlayStyle {
   
   /// The text to display on the action button.
   final String buttonText;
+  
+  /// The gravity/position of the overlay on the screen.
+  final OverlayPosition position;
+  
+  /// The horizontal offset from the defined position.
+  final int xOffset;
+  
+  /// The vertical offset from the defined position.
+  final int yOffset;
 
   const NativeOverlayStyle({
     this.backgroundColor = const Color(0xFF121212),
@@ -31,6 +51,9 @@ class NativeOverlayStyle {
     this.buttonTextColor = const Color(0xFFFFFFFF),
     this.borderRadius = 16.0,
     this.buttonText = 'Close',
+    this.position = OverlayPosition.top,
+    this.xOffset = 0,
+    this.yOffset = 100,
   });
 
   /// Converts the style to a map for the MethodChannel.
@@ -43,6 +66,9 @@ class NativeOverlayStyle {
       'buttonTextColor': buttonTextColor.value,
       'borderRadius': borderRadius,
       'buttonText': buttonText,
+      'position': position.name,
+      'xOffset': xOffset,
+      'yOffset': yOffset,
     };
   }
 }

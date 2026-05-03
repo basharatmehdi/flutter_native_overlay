@@ -35,7 +35,7 @@ flutter:
   plugin:
     platforms:
       android:
-        package: com.example.flutter_native_overlay
+        package: dev.basharat.flutter_native_overlay
         pluginClass: FlutterNativeOverlayPlugin
       ios:
         pluginClass: FlutterNativeOverlayPlugin

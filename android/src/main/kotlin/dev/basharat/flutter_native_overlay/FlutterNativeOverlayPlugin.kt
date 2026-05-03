@@ -1,4 +1,4 @@
-package com.example.flutter_native_overlay
+package dev.basharat.flutter_native_overlay
 
 import android.app.Activity
 import android.content.Context
@@ -74,11 +74,14 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                 val buttonBackgroundColor = call.argument<Number>("buttonBackgroundColor")?.toInt() ?: android.graphics.Color.DKGRAY
                 val buttonTextColor = call.argument<Number>("buttonTextColor")?.toInt() ?: android.graphics.Color.WHITE
                 val borderRadius = call.argument<Double>("borderRadius")?.toFloat() ?: 16f
+                val position = call.argument<String>("position") ?: "top"
+                val xOffset = call.argument<Int>("xOffset") ?: 0
+                val yOffset = call.argument<Int>("yOffset") ?: 100
                 
                 showNativeOverlay(
                     title, content, buttonText, backgroundColor, 
                     titleColor, textColor, buttonBackgroundColor, 
-                    buttonTextColor, borderRadius
+                    buttonTextColor, borderRadius, position, xOffset, yOffset
                 )
                 result.success(true)
             }
@@ -115,7 +118,8 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
     private fun showNativeOverlay(
         title: String, content: String, buttonText: String, 
         backgroundColor: Int, titleColor: Int, textColor: Int, 
-        buttonBgColor: Int, buttonTextColor: Int, borderRadius: Float
+        buttonBgColor: Int, buttonTextColor: Int, borderRadius: Float,
+        position: String, xOffset: Int, yOffset: Int
     ) {
         if (context == null) return
         
@@ -183,8 +187,18 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
-            gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            y = 100
+            gravity = when (position) {
+                "center" -> Gravity.CENTER
+                "bottom" -> Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                "topLeft" -> Gravity.TOP or Gravity.START
+                "topRight" -> Gravity.TOP or Gravity.END
+                "bottomLeft" -> Gravity.BOTTOM or Gravity.START
+                "bottomRight" -> Gravity.BOTTOM or Gravity.END
+                "top" -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+                else -> Gravity.TOP or Gravity.CENTER_HORIZONTAL
+            }
+            x = (xOffset * density).toInt()
+            y = (yOffset * density).toInt()
         }
         
         try {
