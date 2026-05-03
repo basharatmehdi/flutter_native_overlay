@@ -159,21 +159,50 @@ class _MyAppState extends State<MyApp> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 16),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: () {
-                            _flutterNativeOverlayPlugin.hideOverlay();
+                          onPressed: () async {
+                            final ByteData data = await rootBundle.load(
+                              'assets/avatar.png',
+                            );
+                            final Uint8List bytes = data.buffer.asUint8List();
+
+                            _flutterNativeOverlayPlugin.showOverlay(
+                              title: 'Incoming Call',
+                              content: 'John Doe is calling...',
+                              avatarBytes: bytes,
+                              isDraggable: true,
+                              style: const NativeOverlayStyle(
+                                backgroundColor: Color(0xFF1E1E1E),
+                                borderRadius: 24.0,
+                                avatarSize: 56.0,
+                                avatarBorderRadius: 28.0, // Circular avatar
+                                showButton: true,
+                                buttonText: 'Decline',
+                                buttonBackgroundColor: Colors.redAccent,
+                              ),
+                            );
                           },
-                          icon: const Icon(Icons.visibility_off),
-                          label: const Text('Hide Overlay'),
+                          icon: const Icon(Icons.person),
+                          label: const Text('Avatar Overlay'),
                           style: ElevatedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 16),
-                            backgroundColor: Colors.redAccent,
+                            backgroundColor: Colors.blueAccent,
                           ),
                         ),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 8),
+                  ElevatedButton.icon(
+                    onPressed: () => _flutterNativeOverlayPlugin.hideOverlay(),
+                    icon: const Icon(Icons.visibility_off),
+                    label: const Text('Hide Overlay'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      backgroundColor: Colors.redAccent,
+                    ),
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton.icon(
