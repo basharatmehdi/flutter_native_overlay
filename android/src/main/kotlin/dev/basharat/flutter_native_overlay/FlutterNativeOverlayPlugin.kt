@@ -72,9 +72,10 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                     return
                 }
                 
-                val title = call.argument<String>("title") ?: "Title"
-                val content = call.argument<String>("content") ?: "Content"
-                val buttonText = call.argument<String>("buttonText") ?: "Close"
+                val title = call.argument<String>("title")
+                val content = call.argument<String>("content")
+                val buttonText = call.argument<String>("buttonText")
+                val customImageBytes = call.argument<ByteArray>("customImageBytes")
                 val backgroundColor = call.argument<Number>("backgroundColor")?.toInt() ?: android.graphics.Color.parseColor("#EE121212")
                 val titleColor = call.argument<Number>("titleColor")?.toInt() ?: android.graphics.Color.WHITE
                 val textColor = call.argument<Number>("textColor")?.toInt() ?: android.graphics.Color.WHITE
@@ -90,6 +91,7 @@ class FlutterNativeOverlayPlugin : FlutterPlugin, MethodCallHandler, ActivityAwa
                     title, 
                     content, 
                     buttonText, 
+                    customImageBytes,
                     backgroundColor, 
                     titleColor, 
                     textColor, 

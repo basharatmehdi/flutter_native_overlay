@@ -128,9 +128,9 @@ class _MyAppState extends State<MyApp> {
                       child: ElevatedButton.icon(
                         onPressed: () {
                           _flutterNativeOverlayPlugin.showOverlay(
-                            title: 'Pharmacy Alert',
-                            content:
-                                'Incoming Call: John Doe\nPrevious Purchase: Paracetamol',
+                            // title: 'Pharmacy Alert',
+                            // content:
+                            //     'Incoming Call: John Doe\nPrevious Purchase: Paracetamol',
                             style: NativeOverlayStyle(
                               buttonText: 'Acknowledge',
                               backgroundColor: Colors.deepPurple,
@@ -139,7 +139,6 @@ class _MyAppState extends State<MyApp> {
                               buttonBackgroundColor: Colors.tealAccent,
                               buttonTextColor: Colors.black,
                               borderRadius: 24.0,
-                              isDraggable: true,
                             ),
                           );
                         },

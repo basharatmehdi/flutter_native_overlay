@@ -33,14 +33,21 @@ class MethodChannelFlutterNativeOverlay extends FlutterNativeOverlayPlatform {
 
   @override
   Future<bool> showOverlay({
-    required String title, 
-    required String content,
+    String? title, 
+    String? content,
     NativeOverlayStyle? style,
+    dynamic customImageBytes,
+    bool isDraggable = true,
   }) async {
     final Map<String, dynamic> arguments = {
       'title': title,
       'content': content,
+      'isDraggable': isDraggable,
     };
+    
+    if (customImageBytes != null) {
+      arguments['customImageBytes'] = customImageBytes;
+    }
     
     if (style != null) {
       arguments.addAll(style.toMap());

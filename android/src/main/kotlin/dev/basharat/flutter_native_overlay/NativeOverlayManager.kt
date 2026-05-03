@@ -19,9 +19,10 @@ class NativeOverlayManager(private val context: Context) {
     var eventSink: EventChannel.EventSink? = null
 
     fun showOverlay(
-        title: String,
-        content: String,
-        buttonText: String,
+        title: String?,
+        content: String?,
+        buttonText: String?,
+        customImageBytes: ByteArray?,
         backgroundColor: Int,
         titleColor: Int,
         textColor: Int,
@@ -37,57 +38,65 @@ class NativeOverlayManager(private val context: Context) {
         
         val density = context.resources.displayMetrics.density
         
-        val view = android.widget.LinearLayout(context).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            
-            // Apply Rounded Corners and Background Color
-            background = android.graphics.drawable.GradientDrawable().apply {
-                shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                cornerRadius = borderRadius * density
-                setColor(backgroundColor)
-                // Add a subtle border
-                setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
+        val view = if (customImageBytes != null) {
+            val bitmap = android.graphics.BitmapFactory.decodeByteArray(customImageBytes, 0, customImageBytes.size)
+            android.widget.ImageView(context).apply {
+                setImageBitmap(bitmap)
+                adjustViewBounds = true
+                setOnClickListener {
+                    eventSink?.success(mapOf("event" to "overlay_clicked"))
+                }
             }
-            
-            val padding = (16 * density).toInt()
-            setPadding(padding, padding, padding, padding)
-            
-            val titleView = TextView(context).apply {
-                text = title
-                setTextColor(titleColor)
-                textSize = 18f
-                setTypeface(null, android.graphics.Typeface.BOLD)
-                setPadding(0, 0, 0, (8 * density).toInt())
-            }
-            
-            val contentView = TextView(context).apply {
-                text = content
-                setTextColor(textColor)
-                textSize = 14f
-                setPadding(0, 0, 0, (16 * density).toInt())
-            }
-            
-            val closeButton = android.widget.Button(context).apply {
-                text = buttonText
-                setTextColor(buttonTextColor)
-                isAllCaps = false
+        } else {
+            android.widget.LinearLayout(context).apply {
+                orientation = android.widget.LinearLayout.VERTICAL
                 
-                // Style the button
                 background = android.graphics.drawable.GradientDrawable().apply {
                     shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = (borderRadius / 2) * density
-                    setColor(buttonBgColor)
+                    cornerRadius = borderRadius * density
+                    setColor(backgroundColor)
+                    setStroke((1f * density).toInt(), android.graphics.Color.parseColor("#33FFFFFF"))
                 }
                 
-                setOnClickListener { 
-                    eventSink?.success(mapOf("event" to "button_clicked"))
-                    hideOverlay() 
+                val padding = (16 * density).toInt()
+                setPadding(padding, padding, padding, padding)
+                
+                val titleView = TextView(context).apply {
+                    text = title ?: ""
+                    setTextColor(titleColor)
+                    textSize = 18f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setPadding(0, 0, 0, (8 * density).toInt())
                 }
+                
+                val contentView = TextView(context).apply {
+                    text = content ?: ""
+                    setTextColor(textColor)
+                    textSize = 14f
+                    setPadding(0, 0, 0, (16 * density).toInt())
+                }
+                
+                val closeButton = android.widget.Button(context).apply {
+                    text = buttonText ?: "Close"
+                    setTextColor(buttonTextColor)
+                    isAllCaps = false
+                    
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                        cornerRadius = (borderRadius / 2) * density
+                        setColor(buttonBgColor)
+                    }
+                    
+                    setOnClickListener { 
+                        eventSink?.success(mapOf("event" to "button_clicked"))
+                        hideOverlay() 
+                    }
+                }
+                
+                addView(titleView)
+                addView(contentView)
+                addView(closeButton)
             }
-            
-            addView(titleView)
-            addView(contentView)
-            addView(closeButton)
         }
         
         overlayView = view

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'flutter_native_overlay_platform_interface.dart';
 import 'native_overlay_style.dart';
 
@@ -14,16 +15,22 @@ class FlutterNativeOverlay {
     return FlutterNativeOverlayPlatform.instance.requestOverlayPermission();
   }
 
-  /// Show a true system overlay (Android only)
+  /// Show a true system overlay (Android only).
+  /// You can either provide a text layout using [title], [content], and [style],
+  /// or completely override the UI by providing [customImageBytes] (e.g. from an icon or RepaintBoundary).
   Future<bool> showOverlay({
-    required String title, 
-    required String content,
+    String? title, 
+    String? content,
     NativeOverlayStyle? style,
+    Uint8List? customImageBytes,
+    bool isDraggable = true,
   }) {
     return FlutterNativeOverlayPlatform.instance.showOverlay(
       title: title, 
       content: content,
       style: style,
+      customImageBytes: customImageBytes,
+      isDraggable: isDraggable,
     );
   }
 

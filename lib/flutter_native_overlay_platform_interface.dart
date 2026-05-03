@@ -33,9 +33,11 @@ abstract class FlutterNativeOverlayPlatform extends PlatformInterface {
   }
 
   Future<bool> showOverlay({
-    required String title, 
-    required String content,
+    String? title, 
+    String? content,
     NativeOverlayStyle? style,
+    dynamic customImageBytes, // Uint8List in flutter, dynamic here to avoid dart:typed_data import if not present
+    bool isDraggable = true,
   }) {
     throw UnimplementedError('showOverlay() has not been implemented.');
   }

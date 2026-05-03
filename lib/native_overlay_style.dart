@@ -43,9 +43,6 @@ class NativeOverlayStyle {
   /// The vertical offset from the defined position.
   final int yOffset;
 
-  /// Whether the overlay can be dragged by the user.
-  final bool isDraggable;
-
   const NativeOverlayStyle({
     this.backgroundColor = const Color(0xFF121212),
     this.titleColor = const Color(0xFFFFFFFF),
@@ -57,7 +54,6 @@ class NativeOverlayStyle {
     this.position = OverlayPosition.top,
     this.xOffset = 0,
     this.yOffset = 100,
-    this.isDraggable = true,
   });
 
   /// Converts the style to a map for the MethodChannel.
@@ -73,7 +69,6 @@ class NativeOverlayStyle {
       'position': position.name,
       'xOffset': xOffset,
       'yOffset': yOffset,
-      'isDraggable': isDraggable,
     };
   }
 }
