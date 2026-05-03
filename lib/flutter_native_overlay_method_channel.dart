@@ -1,0 +1,67 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+import 'flutter_native_overlay_platform_interface.dart';
+
+/// An implementation of [FlutterNativeOverlayPlatform] that uses method channels.
+class MethodChannelFlutterNativeOverlay extends FlutterNativeOverlayPlatform {
+  /// The method channel used to interact with the native platform.
+  @visibleForTesting
+  final methodChannel = const MethodChannel('flutter_native_overlay');
+
+  @override
+  Future<bool> checkOverlayPermission() async {
+    final result = await methodChannel.invokeMethod<bool>('checkOverlayPermission');
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> requestOverlayPermission() async {
+    final result = await methodChannel.invokeMethod<bool>('requestOverlayPermission');
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> showOverlay({required String title, required String content}) async {
+    final result = await methodChannel.invokeMethod<bool>('showOverlay', {
+      'title': title,
+      'content': content,
+    });
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> hideOverlay() async {
+    final result = await methodChannel.invokeMethod<bool>('hideOverlay');
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> startLiveActivity({required String title, required String content}) async {
+    final result = await methodChannel.invokeMethod<bool>('startLiveActivity', {
+      'title': title,
+      'content': content,
+    });
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> updateLiveActivity({required String content}) async {
+    final result = await methodChannel.invokeMethod<bool>('updateLiveActivity', {
+      'content': content,
+    });
+    return result ?? false;
+  }
+
+  @override
+  Future<bool> endLiveActivity() async {
+    final result = await methodChannel.invokeMethod<bool>('endLiveActivity');
+    return result ?? false;
+  }
+
+  @override
+  Future<Map<String, double>> getNativePadding() async {
+    final result = await methodChannel.invokeMapMethod<String, double>('getNativePadding');
+    return result ?? {};
+  }
+}

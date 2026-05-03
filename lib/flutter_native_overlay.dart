@@ -1,0 +1,43 @@
+import 'flutter_native_overlay_platform_interface.dart';
+
+class FlutterNativeOverlay {
+  /// Check if the app has permission to draw system overlays (Android only)
+  Future<bool> checkOverlayPermission() {
+    return FlutterNativeOverlayPlatform.instance.checkOverlayPermission();
+  }
+
+  /// Request permission to draw system overlays (Android only)
+  Future<bool> requestOverlayPermission() {
+    return FlutterNativeOverlayPlatform.instance.requestOverlayPermission();
+  }
+
+  /// Show a true system overlay (Android only)
+  Future<bool> showOverlay({required String title, required String content}) {
+    return FlutterNativeOverlayPlatform.instance.showOverlay(title: title, content: content);
+  }
+
+  /// Hide the system overlay (Android only)
+  Future<bool> hideOverlay() {
+    return FlutterNativeOverlayPlatform.instance.hideOverlay();
+  }
+
+  /// Start a Live Activity (iOS only)
+  Future<bool> startLiveActivity({required String title, required String content}) {
+    return FlutterNativeOverlayPlatform.instance.startLiveActivity(title: title, content: content);
+  }
+
+  /// Update the active Live Activity (iOS only)
+  Future<bool> updateLiveActivity({required String content}) {
+    return FlutterNativeOverlayPlatform.instance.updateLiveActivity(content: content);
+  }
+
+  /// End the active Live Activity (iOS only)
+  Future<bool> endLiveActivity() {
+    return FlutterNativeOverlayPlatform.instance.endLiveActivity();
+  }
+
+  /// Get precise native edge-to-edge padding (Insets)
+  Future<Map<String, double>> getNativePadding() {
+    return FlutterNativeOverlayPlatform.instance.getNativePadding();
+  }
+}
