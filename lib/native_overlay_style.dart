@@ -2,21 +2,43 @@ import 'package:flutter/painting.dart';
 
 /// The position of the overlay on the screen.
 enum OverlayPosition {
+  /// Centered on the screen.
   center,
+
+  /// Centered horizontally at the top of the screen.
   top,
+
+  /// Centered horizontally at the bottom of the screen.
   bottom,
+
+  /// Top-left corner of the screen.
   topLeft,
+
+  /// Top-right corner of the screen.
   topRight,
+
+  /// Bottom-left corner of the screen.
   bottomLeft,
+
+  /// Bottom-right corner of the screen.
   bottomRight,
 }
 
 /// The shape of the overlay container.
-enum OverlayShape { rounded, square, circle }
+enum OverlayShape {
+  /// Uses [NativeContainerStyle.borderRadius] for corner rounding (default).
+  rounded,
+
+  /// Forces sharp corners (borderRadius = 0).
+  square,
+
+  /// Clips the overlay into a perfect circle.
+  circle,
+}
 
 /// Defines the visual styling for the native overlay.
 class NativeOverlayStyle {
-  /// Container styling (background, shape, position, size).
+  /// Container styling (background, shape, position, size, padding).
   final NativeContainerStyle container;
 
   /// Text styling (colors, font sizes).
@@ -28,6 +50,7 @@ class NativeOverlayStyle {
   /// Avatar/Leading image styling.
   final NativeAvatarStyle avatar;
 
+  /// Creates a [NativeOverlayStyle] instance.
   const NativeOverlayStyle({
     this.container = const NativeContainerStyle(),
     this.content = const NativeContentStyle(),
@@ -63,16 +86,34 @@ class NativeOverlayStyle {
 
 /// Styling for the overlay's outer container.
 class NativeContainerStyle {
+  /// The background color of the overlay card.
   final Color backgroundColor;
+
+  /// The shape of the overlay container. Defaults to [OverlayShape.rounded].
   final OverlayShape shape;
+
+  /// The corner radius of the overlay card. Only used for [OverlayShape.rounded].
   final double borderRadius;
+
+  /// The gravity/position of the overlay on the screen.
   final OverlayPosition position;
+
+  /// The horizontal offset from the defined position.
   final int xOffset;
+
+  /// The vertical offset from the defined position.
   final int yOffset;
+
+  /// Optional fixed width of the overlay in logical pixels.
   final double? width;
+
+  /// Optional fixed height of the overlay in logical pixels.
   final double? height;
+
+  /// The padding inside the container. Defaults to 16.0 on all sides.
   final NativeEdgeInsets padding;
 
+  /// Creates a [NativeContainerStyle] instance.
   const NativeContainerStyle({
     this.backgroundColor = const Color(0xFF121212),
     this.shape = OverlayShape.rounded,
@@ -85,6 +126,7 @@ class NativeContainerStyle {
     this.padding = const NativeEdgeInsets.all(16.0),
   });
 
+  /// Creates a copy of this container style with the given fields replaced.
   NativeContainerStyle copyWith({
     Color? backgroundColor,
     OverlayShape? shape,
@@ -109,6 +151,7 @@ class NativeContainerStyle {
     );
   }
 
+  /// Converts the container style to a map for the MethodChannel.
   Map<String, dynamic> toMap() {
     return {
       'backgroundColor': backgroundColor.toARGB32(),
@@ -127,19 +170,28 @@ class NativeContainerStyle {
   }
 }
 
-/// A simplified version of EdgeInsets for native passing.
+/// A simplified version of EdgeInsets for passing padding to the native layer.
 class NativeEdgeInsets {
+  /// Padding on the left side.
   final double left;
+
+  /// Padding on the top side.
   final double top;
+
+  /// Padding on the right side.
   final double right;
+
+  /// Padding on the bottom side.
   final double bottom;
 
+  /// Creates offsets where all sides are the same [value].
   const NativeEdgeInsets.all(double value)
     : left = value,
       top = value,
       right = value,
       bottom = value;
 
+  /// Creates offsets where only the specified sides have non-zero values.
   const NativeEdgeInsets.only({
     this.left = 0.0,
     this.top = 0.0,
@@ -147,6 +199,7 @@ class NativeEdgeInsets {
     this.bottom = 0.0,
   });
 
+  /// Creates offsets with symmetrical [horizontal] and [vertical] values.
   const NativeEdgeInsets.symmetric({
     double horizontal = 0.0,
     double vertical = 0.0,
@@ -158,11 +211,19 @@ class NativeEdgeInsets {
 
 /// Styling for the text content within the overlay.
 class NativeContentStyle {
+  /// The color of the title text.
   final Color titleColor;
+
+  /// The font size of the title text. Defaults to 18.0.
   final double titleFontSize;
+
+  /// The color of the main content text.
   final Color textColor;
+
+  /// The font size of the content text. Defaults to 14.0.
   final double contentFontSize;
 
+  /// Creates a [NativeContentStyle] instance.
   const NativeContentStyle({
     this.titleColor = const Color(0xFFFFFFFF),
     this.titleFontSize = 18.0,
@@ -170,6 +231,7 @@ class NativeContentStyle {
     this.contentFontSize = 14.0,
   });
 
+  /// Creates a copy of this content style with the given fields replaced.
   NativeContentStyle copyWith({
     Color? titleColor,
     double? titleFontSize,
@@ -184,6 +246,7 @@ class NativeContentStyle {
     );
   }
 
+  /// Converts the content style to a map for the MethodChannel.
   Map<String, dynamic> toMap() {
     return {
       'titleColor': titleColor.toARGB32(),
@@ -196,12 +259,22 @@ class NativeContentStyle {
 
 /// Styling for the optional action button.
 class NativeButtonStyle {
+  /// Whether to show the action button. Defaults to false.
   final bool showButton;
+
+  /// The text to display on the action button.
   final String text;
+
+  /// The background color of the action button.
   final Color backgroundColor;
+
+  /// The text color of the action button.
   final Color textColor;
+
+  /// The font size of the button text. Defaults to 14.0.
   final double fontSize;
 
+  /// Creates a [NativeButtonStyle] instance.
   const NativeButtonStyle({
     this.showButton = false,
     this.text = 'Close',
@@ -210,6 +283,7 @@ class NativeButtonStyle {
     this.fontSize = 14.0,
   });
 
+  /// Creates a copy of this button style with the given fields replaced.
   NativeButtonStyle copyWith({
     bool? showButton,
     String? text,
@@ -226,6 +300,7 @@ class NativeButtonStyle {
     );
   }
 
+  /// Converts the button style to a map for the MethodChannel.
   Map<String, dynamic> toMap() {
     return {
       'showButton': showButton,
@@ -239,19 +314,34 @@ class NativeButtonStyle {
 
 /// Styling for the optional avatar/leading image.
 class NativeAvatarStyle {
+  /// The size of the avatar/image in logical pixels. Defaults to 48.0.
   final double size;
+
+  /// The corner radius of the avatar image. Defaults to 24.0 (circular).
   final double borderRadius;
 
-  const NativeAvatarStyle({this.size = 48.0, this.borderRadius = 24.0});
+  /// Creates a [NativeAvatarStyle] instance.
+  const NativeAvatarStyle({
+    this.size = 48.0,
+    this.borderRadius = 24.0,
+  });
 
-  NativeAvatarStyle copyWith({double? size, double? borderRadius}) {
+  /// Creates a copy of this avatar style with the given fields replaced.
+  NativeAvatarStyle copyWith({
+    double? size,
+    double? borderRadius,
+  }) {
     return NativeAvatarStyle(
       size: size ?? this.size,
       borderRadius: borderRadius ?? this.borderRadius,
     );
   }
 
+  /// Converts the avatar style to a map for the MethodChannel.
   Map<String, dynamic> toMap() {
-    return {'avatarSize': size, 'avatarBorderRadius': borderRadius};
+    return {
+      'avatarSize': size,
+      'avatarBorderRadius': borderRadius,
+    };
   }
 }
