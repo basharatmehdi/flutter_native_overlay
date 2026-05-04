@@ -5,11 +5,13 @@ import 'package:flutter_native_overlay/flutter_native_overlay_method_channel.dar
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  MethodChannelFlutterNativeOverlay platform = MethodChannelFlutterNativeOverlay();
+  MethodChannelFlutterNativeOverlay platform =
+      MethodChannelFlutterNativeOverlay();
   const MethodChannel channel = MethodChannel('flutter_native_overlay');
 
   setUp(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
       channel,
       (MethodCall methodCall) async {
         if (methodCall.method == 'checkOverlayPermission') {
@@ -23,7 +25,8 @@ void main() {
   });
 
   tearDown(() {
-    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
   });
 
   test('checkOverlayPermission', () async {
