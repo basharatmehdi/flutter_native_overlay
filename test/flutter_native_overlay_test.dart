@@ -23,7 +23,8 @@ class MockFlutterNativeOverlayPlatform
     dynamic avatarBytes,
     Duration? duration,
     bool isDraggable = true,
-  }) => Future.value(true);
+  }) =>
+      Future.value(true);
 
   @override
   Stream<Map<String, dynamic>> get overlayEvents => const Stream.empty();
@@ -32,17 +33,24 @@ class MockFlutterNativeOverlayPlatform
   Future<bool> hideOverlay() => Future.value(true);
 
   @override
-  Future<bool> startLiveActivity({
+  Future<String?> startLiveActivity({
     required String title,
     required String content,
-  }) => Future.value(true);
+    double? progress,
+  }) =>
+      Future.value('test_id');
 
   @override
-  Future<bool> updateLiveActivity({required String content}) =>
+  Future<bool> updateLiveActivity({
+    required String activityId,
+    String? title,
+    String? content,
+    double? progress,
+  }) =>
       Future.value(true);
 
   @override
-  Future<bool> endLiveActivity() => Future.value(true);
+  Future<bool> endLiveActivity({String? activityId}) => Future.value(true);
 
   @override
   Future<Map<String, double>> getNativePadding() => Future.value({'top': 10.0});
