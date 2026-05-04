@@ -1,7 +1,17 @@
 name: flutter_native_overlay
-description: "A new Flutter plugin project."
+description: "A Flutter plugin for displaying truly native system-level overlays on Android and iOS, with support for drag-to-dismiss, progress bars, avatars, and iOS Live Activities."
 version: 0.0.1
-homepage:
+homepage: https://github.com/basharatmehdi/flutter_native_overlay
+repository: https://github.com/basharatmehdi/flutter_native_overlay
+issue_tracker: https://github.com/basharatmehdi/flutter_native_overlay/issues
+
+screenshots:
+  - description: 'Android native overlay with avatar and action button'
+    path: screenshots/android_overlay.png
+  - description: 'Android auto-dismiss linear progress bar overlay'
+    path: screenshots/android_progress.png
+  - description: 'Android circular progress ring overlay'
+    path: screenshots/android_circular_progress.png
 
 environment:
   sdk: ^3.10.7

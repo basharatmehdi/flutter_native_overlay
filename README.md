@@ -11,6 +11,7 @@ A Flutter plugin for displaying **truly native** system-level overlays on Androi
 ## Table of Contents
 
 - [Features](#features)
+- [Screenshots](#screenshots-)
 - [Platform Support](#platform-support)
 - [Installation](#installation)
 - [Platform Setup](#platform-setup)
@@ -53,6 +54,14 @@ A Flutter plugin for displaying **truly native** system-level overlays on Androi
 - 🧩 **Custom widgets**: Render any Flutter widget as a native overlay via `showCustom()`.
 - 🍎 **Live Activities** *(iOS only)*: Start, update, and end Dynamic Island / Lock Screen Live Activities.
 - 📐 **Native padding**: Query exact OS inset values for edge-to-edge layout precision.
+
+---
+
+## Screenshots 📸
+
+| Android Overlay | Android Linear Progress | Android Circular Progress |
+|:---:|:---:|:---:|
+| ![Android Overlay](screenshots/android_overlay.png) | ![Android Progress](screenshots/android_progress.png) | ![Android Circular Progress](screenshots/android_circular_progress.png) |
 
 ---
 
