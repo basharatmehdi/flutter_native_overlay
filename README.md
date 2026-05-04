@@ -436,26 +436,29 @@ if (Platform.isAndroid) {
 Starts an iOS Live Activity visible in the Dynamic Island and on the Lock Screen.
 
 ```dart
-Future<bool> startLiveActivity({
+Future<String?> startLiveActivity({
   required String title,
   required String content,
+  double? progress,
 })
 ```
 
-| Parameter | Type     | Description |
-|-----------|----------|-------------|
-| `title`   | `String` | Primary heading in the compact Dynamic Island view. |
-| `content` | `String` | Supporting status or detail text. |
+| Parameter  | Type      | Description |
+|------------|-----------|-------------|
+| `title`    | `String`  | Primary heading in the Dynamic Island and Lock Screen. |
+| `content`  | `String`  | Supporting status or detail text. |
+| `progress` | `double?` | Optional 0.0–1.0 value to show a progress bar in the activity. |
 
 **Requirements:** iOS 16.2+, ActivityKit Widget Extension configured in Xcode.
 
-**Returns:** `true` if the Live Activity started successfully. On Android, returns `false`.
+**Returns:** The `activityId` (String) on success, or `null` if the activity failed to start. Save this ID to update or end the activity later.
 
 ```dart
 if (Platform.isIOS) {
-  await overlay.startLiveActivity(
+  final activityId = await overlay.startLiveActivity(
     title: 'Order #1042',
     content: 'Arriving in 8 minutes',
+    progress: 0.2,
   );
 }
 ```
@@ -467,28 +470,51 @@ if (Platform.isIOS) {
 Pushes a real-time update to an active Live Activity.
 
 ```dart
-Future<bool> updateLiveActivity({required String content})
+Future<bool> updateLiveActivity({
+  required String activityId,
+  String? title,
+  String? content,
+  double? progress,
+})
 ```
 
-**Returns:** `true` on success. Call `startLiveActivity()` first.
+| Parameter    | Type      | Description |
+|--------------|-----------|-------------|
+| `activityId` | `String`  | The ID returned by `startLiveActivity()`. |
+| `title`      | `String?` | Optional new heading. Keeps current if omitted. |
+| `content`    | `String?` | Optional new status text. Keeps current if omitted. |
+| `progress`   | `double?` | Optional new 0.0–1.0 progress value. |
+
+**Returns:** `true` on success.
 
 ```dart
-await overlay.updateLiveActivity(content: 'Arriving in 2 minutes');
+await overlay.updateLiveActivity(
+  activityId: activityId,
+  content: 'Arriving in 2 minutes',
+  progress: 0.9,
+);
 ```
 
 ---
 
 ### `endLiveActivity()` — iOS Only
 
-Ends and dismisses the active Live Activity.
+Ends and dismisses an active Live Activity.
 
 ```dart
-Future<bool> endLiveActivity()
+Future<bool> endLiveActivity({String? activityId})
 ```
 
-**Returns:** `true` on success. The activity lingers briefly on the Lock Screen per Apple's design guidelines.
+**Parameters:**
+- `activityId`: Optional ID of a specific activity to end. If omitted, **all** active Live Activities started by the app are ended.
+
+**Returns:** `true` on success.
 
 ```dart
+// End a specific activity
+await overlay.endLiveActivity(activityId: activityId);
+
+// Or end all activities
 await overlay.endLiveActivity();
 ```
 
@@ -725,16 +751,23 @@ import 'dart:io';
 
 if (Platform.isIOS) {
   // Start when order is dispatched
-  await overlay.startLiveActivity(
+  final activityId = await overlay.startLiveActivity(
     title: 'Order #7831',
     content: 'Arriving in 15 minutes',
+    progress: 0.1,
   );
 
   // Update as ETA changes
-  await overlay.updateLiveActivity(content: 'Arriving in 3 minutes');
+  if (activityId != null) {
+    await overlay.updateLiveActivity(
+      activityId: activityId,
+      content: 'Arriving in 3 minutes',
+      progress: 0.8,
+    );
 
-  // End when delivered
-  await overlay.endLiveActivity();
+    // End when delivered
+    await overlay.endLiveActivity(activityId: activityId);
+  }
 }
 ```
 
