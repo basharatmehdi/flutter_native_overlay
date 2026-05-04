@@ -208,31 +208,36 @@ class FlutterNativeOverlay {
   ///
   /// **iOS only.** On Android, this is a no-op and returns `false`.
   ///
-  /// Requires iOS 16.2+ and a configured ActivityKit Widget Extension in your
-  /// iOS project. See the plugin documentation for Xcode setup instructions.
+  /// Starts an iOS 16.2+ Live Activity shown on the Lock Screen.
   ///
-  /// - [title]: The primary heading shown in the Live Activity compact view.
+  /// **iOS only.** On Android, this is a no-op.
+  ///
+  /// Requires a Widget Extension configured in your Xcode project.
+  /// See the plugin README for setup instructions.
+  ///
+  /// - [title]: The primary heading shown on the lock screen.
   /// - [content]: The secondary description or status text.
+  /// - [progress]: Optional 0.0–1.0 progress value.
   ///
-  /// Returns `true` if the Live Activity was started successfully.
-  ///
-  /// ### Example
+  /// Returns the **activity ID** string on success, or `null` on failure.
+  /// Save this ID — you'll need it to update or end the activity.
   ///
   /// ```dart
-  /// if (Platform.isIOS) {
-  ///   await overlay.startLiveActivity(
-  ///     title: 'Your Order',
-  ///     content: 'Arriving in 10 minutes',
-  ///   );
-  /// }
+  /// final activityId = await overlay.startLiveActivity(
+  ///   title: 'Your Order',
+  ///   content: 'Arriving in 10 minutes',
+  ///   progress: 0.4,
+  /// );
   /// ```
-  Future<bool> startLiveActivity({
+  Future<String?> startLiveActivity({
     required String title,
     required String content,
+    double? progress,
   }) {
     return FlutterNativeOverlayPlatform.instance.startLiveActivity(
       title: title,
       content: content,
+      progress: progress,
     );
   }
 
@@ -240,15 +245,29 @@ class FlutterNativeOverlay {
   ///
   /// **iOS only.** On Android, this is a no-op and returns `false`.
   ///
-  /// Call this to reflect real-time changes (e.g. updated ETA, score, status).
-  /// [startLiveActivity] must have been called first.
+  /// - [activityId]: The ID returned by [startLiveActivity].
+  /// - [title]: Updated heading (optional, keeps current if omitted).
+  /// - [content]: Updated status text (optional, keeps current if omitted).
+  /// - [progress]: Updated progress 0.0–1.0 (optional).
   ///
-  /// - [content]: The updated status text to display.
-  ///
-  /// Returns `true` if the Live Activity was updated successfully.
-  Future<bool> updateLiveActivity({required String content}) {
+  /// ```dart
+  /// await overlay.updateLiveActivity(
+  ///   activityId: activityId!,
+  ///   content: 'Arriving in 5 minutes',
+  ///   progress: 0.8,
+  /// );
+  /// ```
+  Future<bool> updateLiveActivity({
+    required String activityId,
+    String? title,
+    String? content,
+    double? progress,
+  }) {
     return FlutterNativeOverlayPlatform.instance.updateLiveActivity(
+      activityId: activityId,
+      title: title,
       content: content,
+      progress: progress,
     );
   }
 
@@ -256,12 +275,18 @@ class FlutterNativeOverlay {
   ///
   /// **iOS only.** On Android, this is a no-op and returns `false`.
   ///
-  /// The activity will linger briefly on the Lock Screen before fully
-  /// dismissing, as per Apple's ActivityKit behavior.
+  /// - [activityId]: The ID returned by [startLiveActivity].
+  ///   If omitted, ALL active Live Activities are ended.
   ///
-  /// Returns `true` if the Live Activity was ended successfully.
-  Future<bool> endLiveActivity() {
-    return FlutterNativeOverlayPlatform.instance.endLiveActivity();
+  /// ```dart
+  /// await overlay.endLiveActivity(activityId: activityId);
+  /// // or end all:
+  /// await overlay.endLiveActivity();
+  /// ```
+  Future<bool> endLiveActivity({String? activityId}) {
+    return FlutterNativeOverlayPlatform.instance.endLiveActivity(
+      activityId: activityId,
+    );
   }
 
   /// Renders any Flutter [widget] off-screen and returns its raw PNG bytes.
@@ -307,9 +332,8 @@ class FlutterNativeOverlay {
 
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       try {
-        final boundary =
-            repaintKey.currentContext?.findRenderObject()
-                as RenderRepaintBoundary?;
+        final boundary = repaintKey.currentContext?.findRenderObject()
+            as RenderRepaintBoundary?;
         if (boundary != null) {
           final ui.Image image = await boundary.toImage(pixelRatio: pixelRatio);
           final ByteData? byteData = await image.toByteData(
