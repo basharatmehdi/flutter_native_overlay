@@ -10,34 +10,66 @@ import 'native_overlay_style.dart';
 
 export 'native_overlay_style.dart';
 
+/// A Flutter plugin for displaying **truly native** overlays on Android and iOS.
+///
+/// ## Platform Differences
+///
+/// | Feature                  | Android | iOS |
+/// |--------------------------|:-------:|:---:|
+/// | Native overlay window    | ✅      | ✅  |
+/// | Overlay permission check | ✅      | ❌  |
+/// | Draggable overlays       | ✅      | ✅  |
+/// | Auto-dismiss timer       | ✅      | ✅  |
+/// | Progress bar             | ✅      | ✅  |
+/// | Avatar image             | ✅      | ✅  |
+/// | Custom Flutter widget    | ✅      | ✅  |
+/// | Live Activity            | ❌      | ✅  |
+///
+/// ## Quick Start
+///
+/// ```dart
+/// final overlay = FlutterNativeOverlay();
+///
+/// // Android: check permission first
+/// if (Platform.isAndroid) {
+///   final hasPermission = await overlay.checkOverlayPermission();
+///   if (!hasPermission) await overlay.requestOverlayPermission();
+/// }
+///
+/// // Show on both platforms
+/// await overlay.showOverlay(title: 'Hello!');
+/// ```
 class FlutterNativeOverlay {
-  /// Check if the app has permission to draw system overlays (Android only)
-  Future<bool> checkOverlayPermission() {
-    return FlutterNativeOverlayPlatform.instance.checkOverlayPermission();
-  }
-
-  /// Request permission to draw system overlays (Android only)
-  Future<bool> requestOverlayPermission() {
-    return FlutterNativeOverlayPlatform.instance.requestOverlayPermission();
-  }
-
-  /// Show a text-based overlay with optional avatar and button.
+  /// Shows a native overlay with a [title], optional [content], and full
+  /// [NativeOverlayStyle] customization.
   ///
-  /// This uses the native layout builder to ensure high performance and
-  /// system-level integration.
-  Future<bool> showText({
+  /// Works on both **Android** and **iOS**.
+  ///
+  /// ### Parameters
+  ///
+  /// - [title]: The main heading shown in the overlay.
+  /// - [content]: Optional secondary text shown below the title.
+  /// - [avatarBytes]: Optional image (e.g. contact photo) shown as a leading
+  ///   avatar. Pass raw PNG/JPEG bytes as a [Uint8List].
+  /// - [isDraggable]: Whether the user can drag the overlay around the screen.
+  ///   Defaults to `true`.
+  /// - [duration]: If provided, the overlay auto-dismisses after this duration.
+  ///   A countdown progress bar is shown (requires `style.progress.showProgressBar`
+  ///   to be `true`).
+  /// - [style]: Full visual customization via [NativeOverlayStyle].
+  ///
+  /// Returns `true` if the overlay was displayed successfully.
+  Future<bool> showOverlay({
     required String title,
     String? content,
-    String buttonText = 'Close',
     Uint8List? avatarBytes,
     NativeOverlayStyle style = const NativeOverlayStyle(),
     bool isDraggable = true,
     Duration? duration,
   }) {
-    return showOverlay(
+    return FlutterNativeOverlayPlatform.instance.showOverlay(
       title: title,
       content: content,
-      buttonText: buttonText,
       avatarBytes: avatarBytes,
       style: style,
       isDraggable: isDraggable,
@@ -45,12 +77,26 @@ class FlutterNativeOverlay {
     );
   }
 
-  /// Displays a custom Flutter widget as a native overlay.
+  /// Shows a **custom Flutter widget** as a native overlay.
   ///
-  /// The [widget] is captured as a high-quality image and displayed natively.
+  /// Works on both **Android** and **iOS**.
   ///
-  /// [pixelRatio] controls the quality of the captured image. Defaults to 3.0.
-  /// [duration] if provided, the overlay will automatically dismiss after this time.
+  /// The [widget] is rendered off-screen, captured as a PNG image, and then
+  /// displayed natively. This allows any Flutter widget to appear as an overlay.
+  ///
+  /// ### Parameters
+  ///
+  /// - [context]: A [BuildContext] with an [Overlay] ancestor (e.g. inside
+  ///   a [MaterialApp]). Required to capture the widget.
+  /// - [widget]: The Flutter widget to render as the overlay content.
+  /// - [style]: Visual container customization. The [widget]'s rendered image
+  ///   will be fitted inside the container shape defined here.
+  /// - [isDraggable]: Whether the overlay can be dragged. Defaults to `true`.
+  /// - [pixelRatio]: The resolution scale for capturing the widget.
+  ///   Higher values produce sharper images. Defaults to `3.0`.
+  /// - [duration]: Auto-dismiss the overlay after this duration.
+  ///
+  /// Returns `true` if the overlay was displayed successfully.
   Future<bool> showCustom({
     required BuildContext context,
     required Widget widget,
@@ -62,7 +108,7 @@ class FlutterNativeOverlay {
     final bytes = await captureWidget(context, widget, pixelRatio: pixelRatio);
     if (bytes == null) return false;
 
-    return showOverlay(
+    return FlutterNativeOverlayPlatform.instance.showOverlay(
       customImageBytes: bytes,
       style: style,
       isDraggable: isDraggable,
@@ -70,41 +116,116 @@ class FlutterNativeOverlay {
     );
   }
 
-  /// Low-level method to display a native overlay.
-  /// Use [showText] or [showCustom] for a better developer experience.
-  Future<bool> showOverlay({
-    String? title,
-    String? content,
-    String? buttonText,
-    Uint8List? customImageBytes,
-    Uint8List? avatarBytes,
-    NativeOverlayStyle? style,
-    bool isDraggable = true,
-    Duration? duration,
-  }) {
-    return FlutterNativeOverlayPlatform.instance.showOverlay(
-      title: title,
-      content: content,
-      buttonText: buttonText,
-      customImageBytes: customImageBytes,
-      avatarBytes: avatarBytes,
-      style: style,
-      isDraggable: isDraggable,
-      duration: duration,
-    );
-  }
-
-  /// Listen to events from the native overlay (e.g., button clicks, drag dismiss)
-  Stream<Map<String, dynamic>> get overlayEvents {
-    return FlutterNativeOverlayPlatform.instance.overlayEvents;
-  }
-
-  /// Hide the system overlay (Android only)
+  /// Hides and removes the currently active native overlay.
+  ///
+  /// Works on both **Android** and **iOS**.
+  ///
+  /// Returns `true` if an overlay was active and was successfully removed.
   Future<bool> hideOverlay() {
     return FlutterNativeOverlayPlatform.instance.hideOverlay();
   }
 
-  /// Start a Live Activity (iOS only)
+  /// A stream of interaction events from the native overlay.
+  ///
+  /// Works on both **Android** and **iOS**.
+  ///
+  /// Each event is a `Map<String, dynamic>` with at least an `event` key:
+  ///
+  /// | Event key          | Description                            |
+  /// |--------------------|----------------------------------------|
+  /// | `'overlay_clicked'`| The overlay body was tapped.           |
+  /// | `'button_clicked'` | The action button was tapped.          |
+  /// | `'drag_dismissed'` | The overlay was dragged to the dismiss zone. |
+  ///
+  /// ### Example
+  ///
+  /// ```dart
+  /// final overlay = FlutterNativeOverlay();
+  ///
+  /// overlay.overlayEvents.listen((event) {
+  ///   final type = event['event'];
+  ///   if (type == 'button_clicked') {
+  ///     print('Action button was pressed!');
+  ///   }
+  /// });
+  /// ```
+  Stream<Map<String, dynamic>> get overlayEvents {
+    return FlutterNativeOverlayPlatform.instance.overlayEvents;
+  }
+
+  /// Returns the native inset padding in logical pixels for edge-to-edge layouts.
+  ///
+  /// Works on both **Android** and **iOS**.
+  ///
+  /// Useful for positioning overlays precisely relative to system bars
+  /// (status bar, navigation bar, notch, Dynamic Island).
+  ///
+  /// Returns a map with keys: `'top'`, `'bottom'`, `'left'`, `'right'`.
+  ///
+  /// ### Example
+  ///
+  /// ```dart
+  /// final padding = await overlay.getNativePadding();
+  /// final topInset = padding['top'] ?? 0.0;
+  /// ```
+  Future<Map<String, double>> getNativePadding() {
+    return FlutterNativeOverlayPlatform.instance.getNativePadding();
+  }
+
+  /// Checks whether the app has the `SYSTEM_ALERT_WINDOW` permission.
+  ///
+  /// **Android only.** On iOS, this always returns `true` as no permission is
+  /// required for native overlays.
+  ///
+  /// You must call this before [showOverlay] on Android.
+  ///
+  /// ```dart
+  /// if (Platform.isAndroid) {
+  ///   final hasPermission = await overlay.checkOverlayPermission();
+  ///   if (!hasPermission) await overlay.requestOverlayPermission();
+  /// }
+  /// ```
+  Future<bool> checkOverlayPermission() {
+    return FlutterNativeOverlayPlatform.instance.checkOverlayPermission();
+  }
+
+  /// Opens the Android system settings page to request the
+  /// `SYSTEM_ALERT_WINDOW` (overlay) permission.
+  ///
+  /// **Android only.** On iOS, this is a no-op and returns `true`.
+  ///
+  /// This navigates the user to the OS settings screen. After the user grants
+  /// or denies permission and returns to the app, call [checkOverlayPermission]
+  /// again to verify the result.
+  ///
+  /// Returns `true` after navigating to the settings page.
+  Future<bool> requestOverlayPermission() {
+    return FlutterNativeOverlayPlatform.instance.requestOverlayPermission();
+  }
+
+  /// Starts an iOS Live Activity, displayed in the Dynamic Island and on the
+  /// Lock Screen.
+  ///
+  /// **iOS only.** On Android, this is a no-op and returns `false`.
+  ///
+  /// Requires iOS 16.2+ and a configured ActivityKit Widget Extension in your
+  /// iOS project. See the plugin documentation for Xcode setup instructions.
+  ///
+  /// - [title]: The primary heading shown in the Live Activity compact view.
+  /// - [content]: The secondary description or status text.
+  ///
+  /// Returns `true` if the Live Activity was started successfully.
+  ///
+  /// ### Example
+  ///
+  /// ```dart
+  /// if (Platform.isIOS) {
+  ///   await overlay.startLiveActivity(
+  ///     title: 'Your Order',
+  ///     content: 'Arriving in 10 minutes',
+  ///   );
+  /// }
+  /// ```
   Future<bool> startLiveActivity({
     required String title,
     required String content,
@@ -115,28 +236,45 @@ class FlutterNativeOverlay {
     );
   }
 
-  /// Update the active Live Activity (iOS only)
+  /// Updates the content of an active iOS Live Activity.
+  ///
+  /// **iOS only.** On Android, this is a no-op and returns `false`.
+  ///
+  /// Call this to reflect real-time changes (e.g. updated ETA, score, status).
+  /// [startLiveActivity] must have been called first.
+  ///
+  /// - [content]: The updated status text to display.
+  ///
+  /// Returns `true` if the Live Activity was updated successfully.
   Future<bool> updateLiveActivity({required String content}) {
     return FlutterNativeOverlayPlatform.instance.updateLiveActivity(
       content: content,
     );
   }
 
-  /// End the active Live Activity (iOS only)
+  /// Ends and removes the active iOS Live Activity.
+  ///
+  /// **iOS only.** On Android, this is a no-op and returns `false`.
+  ///
+  /// The activity will linger briefly on the Lock Screen before fully
+  /// dismissing, as per Apple's ActivityKit behavior.
+  ///
+  /// Returns `true` if the Live Activity was ended successfully.
   Future<bool> endLiveActivity() {
     return FlutterNativeOverlayPlatform.instance.endLiveActivity();
   }
 
-  /// Get precise native edge-to-edge padding (Insets)
-  Future<Map<String, double>> getNativePadding() {
-    return FlutterNativeOverlayPlatform.instance.getNativePadding();
-  }
-
-  /// Renders any Flutter [widget] off-screen and returns its PNG bytes.
+  /// Renders any Flutter [widget] off-screen and returns its raw PNG bytes.
   ///
-  /// Requires a [BuildContext] that has an [Overlay] ancestor (e.g., inside a
+  /// This is used internally by [showCustom] but can also be used directly
+  /// if you want to pre-render a widget before displaying it.
+  ///
+  /// Requires a [BuildContext] that has an [Overlay] ancestor (e.g. inside a
   /// [MaterialApp] or [Navigator]).
-  /// The widget is rendered invisibly using an [OverlayEntry].
+  ///
+  /// - [pixelRatio]: Rendering resolution multiplier. Defaults to `3.0`.
+  ///
+  /// Returns `null` if rendering fails.
   Future<Uint8List?> captureWidget(
     BuildContext context,
     Widget widget, {

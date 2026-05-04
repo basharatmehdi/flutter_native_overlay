@@ -130,7 +130,7 @@ class _MyAppState extends State<MyApp> {
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            _flutterNativeOverlayPlugin.showText(
+                            _flutterNativeOverlayPlugin.showOverlay(
                               title: 'Phone',
                               isDraggable: true,
                               style: const NativeOverlayStyle(
@@ -168,7 +168,7 @@ class _MyAppState extends State<MyApp> {
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            _flutterNativeOverlayPlugin.showText(
+                            _flutterNativeOverlayPlugin.showOverlay(
                               title: 'Auto Dismissing',
                               content: 'This will disappear in 3 seconds',
                               duration: const Duration(seconds: 3),
@@ -203,7 +203,7 @@ class _MyAppState extends State<MyApp> {
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            _flutterNativeOverlayPlugin.showText(
+                            _flutterNativeOverlayPlugin.showOverlay(
                               title: '99+',
                               isDraggable: true,
                               duration: const Duration(seconds: 5),
@@ -247,7 +247,7 @@ class _MyAppState extends State<MyApp> {
                             );
                             final Uint8List bytes = data.buffer.asUint8List();
 
-                            _flutterNativeOverlayPlugin.showText(
+                            _flutterNativeOverlayPlugin.showOverlay(
                               title: 'Incoming Call',
                               content: 'John Doe is calling...',
                               avatarBytes: bytes,
