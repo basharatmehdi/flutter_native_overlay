@@ -1,0 +1,44 @@
+name: Publish to pub.dev
+
+on:
+  push:
+    branches:
+      - master
+
+jobs:
+  publish:
+    name: Publish flutter_native_overlay
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run analyzer
+        run: flutter analyze
+
+      - name: Run tests
+        run: flutter test
+
+      - name: Dry-run publish check
+        run: dart pub publish --dry-run
+
+      - name: Publish to pub.dev
+        # Requires a GitHub secret named PUB_CREDENTIALS
+        # Generate it once on your machine:
+        #   dart pub token add https://pub.dartlang.org
+        # Then copy the contents of ~/.pub-cache/credentials.json
+        # and add it as a repository secret at:
+        #   GitHub → Settings → Secrets → Actions → New secret
+        run: |
+          mkdir -p ~/.pub-cache
+          echo '${{ secrets.PUB_CREDENTIALS }}' > ~/.pub-cache/credentials.json
+          dart pub publish --force
