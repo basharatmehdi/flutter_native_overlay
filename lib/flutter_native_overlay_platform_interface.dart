@@ -54,15 +54,24 @@ abstract class FlutterNativeOverlayPlatform extends PlatformInterface {
     throw UnimplementedError('hideOverlay() has not been implemented.');
   }
 
-  Future<bool> startLiveActivity({required String title, required String content}) {
+  Future<String?> startLiveActivity({
+    required String title,
+    required String content,
+    double? progress,
+  }) {
     throw UnimplementedError('startLiveActivity() has not been implemented.');
   }
 
-  Future<bool> updateLiveActivity({required String content}) {
+  Future<bool> updateLiveActivity({
+    required String activityId,
+    String? title,
+    String? content,
+    double? progress,
+  }) {
     throw UnimplementedError('updateLiveActivity() has not been implemented.');
   }
 
-  Future<bool> endLiveActivity() {
+  Future<bool> endLiveActivity({String? activityId}) {
     throw UnimplementedError('endLiveActivity() has not been implemented.');
   }
 
