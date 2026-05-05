@@ -193,10 +193,10 @@ class NativeEdgeInsets {
 
   /// Creates offsets where all sides are the same [value].
   const NativeEdgeInsets.all(double value)
-    : left = value,
-      top = value,
-      right = value,
-      bottom = value;
+      : left = value,
+        top = value,
+        right = value,
+        bottom = value;
 
   /// Creates offsets where only the specified sides have non-zero values.
   const NativeEdgeInsets.only({
@@ -210,10 +210,10 @@ class NativeEdgeInsets {
   const NativeEdgeInsets.symmetric({
     double horizontal = 0.0,
     double vertical = 0.0,
-  }) : left = horizontal,
-       right = horizontal,
-       top = vertical,
-       bottom = vertical;
+  })  : left = horizontal,
+        right = horizontal,
+        top = vertical,
+        bottom = vertical;
 }
 
 /// Styling for the text content within the overlay.

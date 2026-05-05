@@ -12,7 +12,7 @@ class NativeOverlayManager {
 
     // MARK: - Properties
 
-    weak var eventSink: FlutterEventSink?
+    var eventSink: FlutterEventSink?
 
     private var overlayWindow: UIWindow?
     private var dismissTimer: Timer?
@@ -26,6 +26,7 @@ class NativeOverlayManager {
     private var panGestureRecognizer: UIPanGestureRecognizer?
     private var dismissZoneView: UIView?
     private var initialCenter: CGPoint = .zero
+    private var initialTransform: CGAffineTransform = .identity
 
     // MARK: - Public API
 
@@ -112,7 +113,19 @@ class NativeOverlayManager {
         progressAnimator = nil
         circularProgressLayer?.removeAllAnimations()
 
-        guard let window = overlayWindow else { return }
+        // Search through all scenes for the overlay window if the local reference is lost
+        var allWindows: [UIWindow] = []
+        UIApplication.shared.connectedScenes.forEach { scene in
+            if let windowScene = scene as? UIWindowScene {
+                allWindows.append(contentsOf: windowScene.windows)
+            }
+        }
+        
+        let window = overlayWindow ?? allWindows.first { $0.windowLevel == .statusBar + 1 }
+        guard let window = window else { 
+            print("FlutterNativeOverlay: No overlay window found to hide.")
+            return 
+        }
 
         if instant {
             window.isHidden = true
@@ -131,6 +144,7 @@ class NativeOverlayManager {
             window.transform = CGAffineTransform(translationX: 0, y: targetY)
         }, completion: { _ in
             window.isHidden = true
+            window.windowScene = nil
             self.overlayWindow = nil
         })
     }
@@ -176,13 +190,6 @@ class NativeOverlayManager {
         let screenBounds = scene.coordinateSpace.bounds
         let isCircle = shape == "circle"
 
-        // --- Card container ---
-        let cardView = UIView()
-        cardView.clipsToBounds = true
-
-        // Background
-        cardView.backgroundColor = uiColor(from: backgroundColor)
-
         // Corner radius
         let effectiveRadius: CGFloat
         if isCircle {
@@ -193,18 +200,31 @@ class NativeOverlayManager {
         } else {
             effectiveRadius = CGFloat(borderRadius)
         }
-        cardView.layer.cornerRadius = effectiveRadius
 
-        // Shadow
+        // Shadow Container
+        let cardView = UIView()
         cardView.layer.shadowColor = UIColor.black.cgColor
         cardView.layer.shadowOpacity = 0.25
         cardView.layer.shadowOffset = CGSize(width: 0, height: 4)
         cardView.layer.shadowRadius = 8
         cardView.layer.masksToBounds = false
 
-        // Thin white stroke
-        cardView.layer.borderWidth = 0.5
-        cardView.layer.borderColor = UIColor.white.withAlphaComponent(0.2).cgColor
+        let clippingContainer = UIView()
+        clippingContainer.backgroundColor = uiColor(from: backgroundColor)
+        clippingContainer.layer.cornerRadius = effectiveRadius
+        clippingContainer.clipsToBounds = true
+        clippingContainer.layer.borderWidth = 0.5
+        clippingContainer.layer.borderColor = UIColor.white.withAlphaComponent(0.2).cgColor
+        clippingContainer.isUserInteractionEnabled = true
+        clippingContainer.translatesAutoresizingMaskIntoConstraints = false
+        cardView.addSubview(clippingContainer)
+
+        NSLayoutConstraint.activate([
+            clippingContainer.topAnchor.constraint(equalTo: cardView.topAnchor),
+            clippingContainer.bottomAnchor.constraint(equalTo: cardView.bottomAnchor),
+            clippingContainer.leadingAnchor.constraint(equalTo: cardView.leadingAnchor),
+            clippingContainer.trailingAnchor.constraint(equalTo: cardView.trailingAnchor),
+        ])
 
         // --- Content ---
         let shouldCenter = (content == nil || content!.isEmpty) && !showButton && avatarBytes == nil || isCircle
@@ -214,12 +234,12 @@ class NativeOverlayManager {
             let imageView = UIImageView(image: UIImage(data: imgData.data))
             imageView.contentMode = .scaleAspectFill
             imageView.translatesAutoresizingMaskIntoConstraints = false
-            cardView.addSubview(imageView)
+            clippingContainer.addSubview(imageView)
             NSLayoutConstraint.activate([
-                imageView.topAnchor.constraint(equalTo: cardView.topAnchor),
-                imageView.bottomAnchor.constraint(equalTo: cardView.bottomAnchor),
-                imageView.leadingAnchor.constraint(equalTo: cardView.leadingAnchor),
-                imageView.trailingAnchor.constraint(equalTo: cardView.trailingAnchor),
+                imageView.topAnchor.constraint(equalTo: clippingContainer.topAnchor),
+                imageView.bottomAnchor.constraint(equalTo: clippingContainer.bottomAnchor),
+                imageView.leadingAnchor.constraint(equalTo: clippingContainer.leadingAnchor),
+                imageView.trailingAnchor.constraint(equalTo: clippingContainer.trailingAnchor),
             ])
         } else {
             let contentStack = UIStackView()
@@ -229,13 +249,13 @@ class NativeOverlayManager {
             contentStack.translatesAutoresizingMaskIntoConstraints = false
             contentStack.layoutMargins = UIEdgeInsets(top: CGFloat(paddingTop), left: CGFloat(paddingLeft), bottom: CGFloat(paddingBottom), right: CGFloat(paddingRight))
             contentStack.isLayoutMarginsRelativeArrangement = true
-            cardView.addSubview(contentStack)
+            clippingContainer.addSubview(contentStack)
 
             NSLayoutConstraint.activate([
-                contentStack.topAnchor.constraint(equalTo: cardView.topAnchor),
-                contentStack.bottomAnchor.constraint(equalTo: cardView.bottomAnchor),
-                contentStack.leadingAnchor.constraint(equalTo: cardView.leadingAnchor),
-                contentStack.trailingAnchor.constraint(equalTo: cardView.trailingAnchor),
+                contentStack.topAnchor.constraint(equalTo: clippingContainer.topAnchor),
+                contentStack.bottomAnchor.constraint(equalTo: clippingContainer.bottomAnchor),
+                contentStack.leadingAnchor.constraint(equalTo: clippingContainer.leadingAnchor),
+                contentStack.trailingAnchor.constraint(equalTo: clippingContainer.trailingAnchor),
             ])
 
             // Avatar
@@ -298,9 +318,9 @@ class NativeOverlayManager {
         // --- Progress bar / ring ---
         if let durationMs = durationMs, showProgressBar {
             if isCircle {
-                addCircularProgress(to: cardView, color: uiColor(from: progressBarColor), strokeWidth: CGFloat(progressBarHeight), durationSeconds: Double(durationMs) / 1000.0)
+                addCircularProgress(to: clippingContainer, color: uiColor(from: progressBarColor), strokeWidth: CGFloat(progressBarHeight), durationSeconds: Double(durationMs) / 1000.0)
             } else {
-                addLinearProgress(to: cardView, color: uiColor(from: progressBarColor), barHeight: CGFloat(progressBarHeight), durationSeconds: Double(durationMs) / 1000.0)
+                addLinearProgress(to: clippingContainer, color: uiColor(from: progressBarColor), barHeight: CGFloat(progressBarHeight), durationSeconds: Double(durationMs) / 1000.0)
             }
         }
 
@@ -322,15 +342,18 @@ class NativeOverlayManager {
         cardView.translatesAutoresizingMaskIntoConstraints = false
 
         // --- Window ---
-        let window = UIWindow(windowScene: scene)
+        let window = PassthroughWindow(windowScene: scene)
         window.windowLevel = .statusBar + 1
         window.backgroundColor = .clear
         window.isUserInteractionEnabled = true
 
-        let rootVC = PassthroughViewController()
+        let rootVC = UIViewController()
         rootVC.view.backgroundColor = .clear
         window.rootViewController = rootVC
-        window.makeKeyAndVisible()
+        // Do NOT call makeKeyAndVisible — that would steal key window status from Flutter.
+        // Just show the window without making it key, so Flutter still receives all touches
+        // that the overlay doesn't explicitly claim through hitTest.
+        window.isHidden = false
 
         rootVC.view.addSubview(cardView)
 
@@ -350,6 +373,7 @@ class NativeOverlayManager {
 
         // Tap event (non-draggable)
         let tapGesture = UITapGestureRecognizer(target: self, action: #selector(onCardTapped))
+        tapGesture.cancelsTouchesInView = false
         cardView.addGestureRecognizer(tapGesture)
 
         // Drag support
@@ -395,6 +419,7 @@ class NativeOverlayManager {
     private func addLinearProgress(to card: UIView, color: UIColor, barHeight: CGFloat, durationSeconds: Double) {
         let bar = UIView()
         bar.backgroundColor = color
+        bar.isUserInteractionEnabled = false
         bar.translatesAutoresizingMaskIntoConstraints = false
         card.addSubview(bar)
 
@@ -426,40 +451,22 @@ class NativeOverlayManager {
     }
 
     private func addCircularProgress(to card: UIView, color: UIColor, strokeWidth: CGFloat, durationSeconds: Double) {
-        card.layoutIfNeeded()
-        let size = min(card.bounds.width, card.bounds.height)
-        let center = CGPoint(x: card.bounds.midX, y: card.bounds.midY)
-        let radius = size / 2.0 - strokeWidth / 2.0
+        let progressView = CircularProgressView()
+        progressView.color = color
+        progressView.strokeWidth = strokeWidth
+        progressView.duration = durationSeconds
+        progressView.translatesAutoresizingMaskIntoConstraints = false
+        card.addSubview(progressView)
 
-        let trackLayer = CAShapeLayer()
-        let path = UIBezierPath(arcCenter: center, radius: radius, startAngle: -.pi / 2, endAngle: 3 * .pi / 2, clockwise: true)
-        trackLayer.path = path.cgPath
-        trackLayer.fillColor = UIColor.clear.cgColor
-        trackLayer.strokeColor = color.withAlphaComponent(0.2).cgColor
-        trackLayer.lineWidth = strokeWidth
-        trackLayer.lineCap = .round
-        card.layer.addSublayer(trackLayer)
+        NSLayoutConstraint.activate([
+            progressView.topAnchor.constraint(equalTo: card.topAnchor),
+            progressView.bottomAnchor.constraint(equalTo: card.bottomAnchor),
+            progressView.leadingAnchor.constraint(equalTo: card.leadingAnchor),
+            progressView.trailingAnchor.constraint(equalTo: card.trailingAnchor),
+        ])
 
-        let progressLayer = CAShapeLayer()
-        progressLayer.path = path.cgPath
-        progressLayer.fillColor = UIColor.clear.cgColor
-        progressLayer.strokeColor = color.cgColor
-        progressLayer.lineWidth = strokeWidth
-        progressLayer.lineCap = .round
-        progressLayer.strokeEnd = 1.0
-        card.layer.addSublayer(progressLayer)
-        self.circularProgressLayer = progressLayer
-
-        // Animate strokeEnd from 1 → 0
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-            let anim = CABasicAnimation(keyPath: "strokeEnd")
-            anim.fromValue = 1.0
-            anim.toValue = 0.0
-            anim.duration = durationSeconds
-            anim.timingFunction = CAMediaTimingFunction(name: .linear)
-            anim.fillMode = .forwards
-            anim.isRemovedOnCompletion = false
-            progressLayer.add(anim, forKey: "progressAnim")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            progressView.startAnimation()
         }
     }
 
@@ -526,20 +533,27 @@ class NativeOverlayManager {
 
         switch gesture.state {
         case .began:
-            initialCenter = card.center
+            initialTransform = card.transform
             showDismissZone(in: parent)
 
         case .changed:
-            card.center = CGPoint(x: initialCenter.x + translation.x, y: initialCenter.y + translation.y)
-            let nearBottom = card.center.y > parent.bounds.height - 120
+            card.transform = initialTransform.translatedBy(x: translation.x, y: translation.y)
+            let nearBottom = card.frame.midY > parent.bounds.height - 120
             updateDismissZone(isHovering: nearBottom)
 
         case .ended, .cancelled:
-            let nearBottom = card.center.y > parent.bounds.height - 120
+            let nearBottom = card.frame.midY > parent.bounds.height - 120
             hideDismissZone()
             if nearBottom {
-                eventSink?(["event": "overlay_dismissed"])
-                hideOverlay()
+                UIView.animate(withDuration: 0.2, animations: {
+                    card.alpha = 0
+                    card.transform = card.transform.scaledBy(x: 0.5, y: 0.5)
+                }) { _ in
+                    self.eventSink?(["event": "overlay_dismissed"])
+                    self.hideOverlay(instant: true)
+                }
+            } else {
+                // Stay where we are! Persistent drag enabled.
             }
 
         default:
@@ -609,6 +623,81 @@ class NativeOverlayManager {
     }
 }
 
+/// A dedicated view for the circular progress ring to ensure perfect layout and animation.
+class CircularProgressView: UIView {
+    var color: UIColor = .green
+    var strokeWidth: CGFloat = 4
+    var duration: Double = 0
+
+    private let trackLayer = CAShapeLayer()
+    private let progressLayer = CAShapeLayer()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setup()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setup()
+    }
+
+    private func setup() {
+        backgroundColor = .clear
+        isUserInteractionEnabled = false
+        trackLayer.fillColor = UIColor.clear.cgColor
+        progressLayer.fillColor = UIColor.clear.cgColor
+        layer.addSublayer(trackLayer)
+        layer.addSublayer(progressLayer)
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        let center = CGPoint(x: bounds.midX, y: bounds.midY)
+        // Inset by half stroke width to stay within bounds
+        let radius = (min(bounds.width, bounds.height) - strokeWidth) / 2
+        let path = UIBezierPath(arcCenter: center, radius: radius, startAngle: -.pi / 2, endAngle: 3 * .pi / 2, clockwise: true)
+
+        trackLayer.path = path.cgPath
+        trackLayer.strokeColor = color.withAlphaComponent(0.15).cgColor
+        trackLayer.lineWidth = strokeWidth
+        trackLayer.lineCap = .round
+
+        progressLayer.path = path.cgPath
+        progressLayer.strokeColor = color.cgColor
+        progressLayer.lineWidth = strokeWidth
+        progressLayer.lineCap = .round
+    }
+
+    func startAnimation() {
+        let anim = CABasicAnimation(keyPath: "strokeEnd")
+        anim.fromValue = 1.0
+        anim.toValue = 0.0
+        anim.duration = duration
+        anim.timingFunction = CAMediaTimingFunction(name: .linear)
+        anim.fillMode = .forwards
+        anim.isRemovedOnCompletion = false
+        progressLayer.add(anim, forKey: "progressAnim")
+    }
+}
+
+/// A UIWindow subclass that passes touches through to the Flutter window
+/// for any area that doesn't hit a subview of the overlay card.
+class PassthroughWindow: UIWindow {
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard let rootView = rootViewController?.view else { return nil }
+        // Walk the card subviews directly to see if the touch hits any of them.
+        for subview in rootView.subviews.reversed() {
+            let converted = subview.convert(point, from: rootView)
+            if let hit = subview.hitTest(converted, with: event) {
+                return hit
+            }
+        }
+        // Touch missed all overlay content — pass through to Flutter below.
+        return nil
+    }
+}
+
 /// A UIViewController that passes touch events through to the Flutter app
 /// for any area that doesn't hit a subview.
 class PassthroughViewController: UIViewController {
@@ -619,7 +708,17 @@ class PassthroughViewController: UIViewController {
 
 class PassthroughView: UIView {
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
-        let hit = super.hitTest(point, with: event)
-        return hit === self ? nil : hit
+        // Walk every subview and do a precise hit-test using their
+        // current (post-transform) frame via the layer's presentation.
+        for subview in subviews.reversed() {
+            // Convert the point into the subview's local coordinate space,
+            // accounting for any active transform/animation.
+            let converted = subview.convert(point, from: self)
+            if let result = subview.hitTest(converted, with: event) {
+                return result
+            }
+        }
+        // Nothing in the overlay was hit — pass the touch to the Flutter view below.
+        return nil
     }
 }

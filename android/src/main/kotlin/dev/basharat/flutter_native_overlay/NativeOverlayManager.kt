@@ -104,10 +104,8 @@ class NativeOverlayManager(private val context: Context) {
                     android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     android.view.ViewGroup.LayoutParams.WRAP_CONTENT
                 )
-                
-                setOnClickListener { 
-                    eventSink?.success(mapOf("event" to "overlay_clicked"))
-                }
+                isClickable = false
+                isFocusable = false
             }
         } else {
             android.widget.LinearLayout(context).apply {

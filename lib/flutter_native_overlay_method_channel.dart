@@ -74,25 +74,40 @@ class MethodChannelFlutterNativeOverlay extends FlutterNativeOverlayPlatform {
   }
 
   @override
-  Future<bool> startLiveActivity({required String title, required String content}) async {
-    final result = await methodChannel.invokeMethod<bool>('startLiveActivity', {
+  Future<String?> startLiveActivity({
+    required String title,
+    required String content,
+    double? progress,
+  }) async {
+    final result = await methodChannel.invokeMethod<String>('startLiveActivity', {
       'title': title,
       'content': content,
+      if (progress != null) 'progress': progress,
     });
-    return result ?? false;
+    return result; // Returns the activity ID string, or null on failure
   }
 
   @override
-  Future<bool> updateLiveActivity({required String content}) async {
+  Future<bool> updateLiveActivity({
+    required String activityId,
+    String? title,
+    String? content,
+    double? progress,
+  }) async {
     final result = await methodChannel.invokeMethod<bool>('updateLiveActivity', {
-      'content': content,
+      'activityId': activityId,
+      if (title != null) 'title': title,
+      if (content != null) 'content': content,
+      if (progress != null) 'progress': progress,
     });
     return result ?? false;
   }
 
   @override
-  Future<bool> endLiveActivity() async {
-    final result = await methodChannel.invokeMethod<bool>('endLiveActivity');
+  Future<bool> endLiveActivity({String? activityId}) async {
+    final result = await methodChannel.invokeMethod<bool>('endLiveActivity', {
+      if (activityId != null) 'activityId': activityId,
+    });
     return result ?? false;
   }
 
