@@ -2,8 +2,12 @@ name: Publish to pub.dev
 
 on:
   push:
-    branches:
-      - master
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+*'
+
+permissions:
+  id-token: write
+  contents: write
 
 jobs:
   publish:
@@ -32,13 +36,29 @@ jobs:
         run: dart pub publish --dry-run
 
       - name: Publish to pub.dev
-        # Requires a GitHub secret named PUB_CREDENTIALS
-        # Generate it once on your machine:
-        #   dart pub token add https://pub.dartlang.org
-        # Then copy the contents of ~/.pub-cache/credentials.json
-        # and add it as a repository secret at:
-        #   GitHub → Settings → Secrets → Actions → New secret
+        run: dart pub publish --force
+
+      - name: Extract Latest Changelog
+        id: extract_changelog
         run: |
-          mkdir -p ~/.pub-cache
-          echo '${{ secrets.PUB_CREDENTIALS }}' > ~/.pub-cache/credentials.json
-          dart pub publish --force
+          VERSION="${{ github.ref_name }}"
+          VERSION_CLEAN=${VERSION#v} 
+          
+          CONTENT=$(sed -n "/## $VERSION_CLEAN/,/## /p" CHANGELOG.md | sed '1d;$d')
+          
+          if [ -z "$CONTENT" ]; then
+            CONTENT="Initial release of flutter_native_overlay."
+          fi
+
+          echo "body<<EOF" >> $GITHUB_OUTPUT
+          echo "$CONTENT" >> $GITHUB_OUTPUT
+          echo "EOF" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          body: ${{ steps.extract_changelog.outputs.body }}
+          generate_release_notes: true
+          name: Release ${{ github.ref_name }}
+          draft: false
+          prerelease: false
